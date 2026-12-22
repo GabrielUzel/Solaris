@@ -16,7 +16,10 @@ defmodule SolarisCore.Infrastructure.Repositories.InvestmentRepo do
     end
   end
 
-  def create_with_first_transaction(%Investment{} = investment, %InvestmentTransaction{} = transaction) do
+  def create_with_first_transaction(
+        %Investment{} = investment,
+        %InvestmentTransaction{} = transaction
+      ) do
     Ecto.Multi.new()
     |> Ecto.Multi.insert(
       :investment,
@@ -139,6 +142,7 @@ defmodule SolarisCore.Infrastructure.Repositories.InvestmentRepo do
       unit_price_cents: domain.unit_price_cents,
       transaction_date: domain.transaction_date,
       fees_cents: domain.fees_cents || 0,
+      cost_basis_cents: domain.cost_basis_cents,
       notes: domain.notes
     }
   end

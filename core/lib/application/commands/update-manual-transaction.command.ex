@@ -2,6 +2,7 @@ defmodule SolarisCore.Application.Commands.UpdateManualTransaction do
   alias SolarisCore.Finance.Domain.BudgetMonth
   alias SolarisCore.Finance.Domain.BudgetMonth.Transaction
   alias SolarisCore.Finance.Domain.CategoryCompatibilityPolicy
+  alias SolarisCore.Infrastructure.Clock
   alias SolarisCore.Infrastructure.Repositories.BudgetMonthRepo
   alias SolarisCore.Infrastructure.Repositories.CategoryRepo
   alias SolarisCore.Infrastructure.Repositories.CreditCardRepo
@@ -16,8 +17,11 @@ defmodule SolarisCore.Application.Commands.UpdateManualTransaction do
          {:ok, merged} <- build_transaction_attrs(existing_transaction, attrs),
          {:ok, updated_transaction} <- Transaction.new(merged),
          {:ok, updated_budget_month} <-
-           replace_transaction(budget_month, transaction_id, updated_transaction),
-         {:ok, updated} <- BudgetMonthRepo.update(updated_budget_month) do
+           BudgetMonth.replace_transaction(budget_month, transaction_id, updated_transaction),
+         {:ok, updated} <-
+           BudgetMonthRepo.update(
+             BudgetMonth.reconcile_status(updated_budget_month, Clock.today())
+           ) do
       maybe_move_installment_group(existing_transaction, attrs)
       {:ok, updated}
     end
@@ -64,7 +68,6 @@ defmodule SolarisCore.Application.Commands.UpdateManualTransaction do
       existing_transaction
       |> Map.from_struct()
       |> Map.merge(attrs)
-      |> Map.put(:origin, :manual)
 
     normalize_credit_card_fields(merged, existing_transaction, attrs)
   end
@@ -156,14 +159,5 @@ defmodule SolarisCore.Application.Commands.UpdateManualTransaction do
          requested != existing_transaction.credit_card_id do
       TransactionRepo.update_installment_group_card(group_id, requested)
     end
-  end
-
-  defp replace_transaction(%BudgetMonth{} = budget_month, transaction_id, updated_transaction) do
-    updated_transactions =
-      Enum.map(budget_month.transactions, fn transaction ->
-        if transaction.id == transaction_id, do: updated_transaction, else: transaction
-      end)
-
-    {:ok, %{budget_month | transactions: updated_transactions}}
   end
 end

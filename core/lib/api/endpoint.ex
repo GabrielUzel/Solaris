@@ -25,9 +25,11 @@ defmodule SolarisCoreWeb.Endpoint do
   plug(Plug.RequestId)
   plug(Plug.Telemetry, event_prefix: [:phoenix, :endpoint])
 
+  # Somente JSON: formulários (urlencoded/multipart) são requisições
+  # "simples" que um site externo poderia enviar sem preflight de CORS.
   plug(Plug.Parsers,
-    parsers: [:urlencoded, :multipart, :json],
-    pass: ["*/*"],
+    parsers: [:json],
+    pass: ["application/json"],
     json_decoder: Phoenix.json_library()
   )
 

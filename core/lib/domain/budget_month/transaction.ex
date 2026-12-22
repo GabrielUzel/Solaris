@@ -46,14 +46,21 @@ defmodule SolarisCore.Finance.Domain.BudgetMonth.Transaction do
          :ok <- validate_origin(attrs[:origin]),
          :ok <- validate_status(attrs[:status]),
          :ok <- validate_occurred_on(attrs[:occurred_on]),
-         :ok <- validate_category_compatibility(attrs[:category_id], attrs[:type]),
          :ok <- validate_amounts_against_status(attrs[:status], attrs[:actual_amount]),
          :ok <- validate_credit_card_fields(attrs) do
       {:ok, struct!(__MODULE__, attrs)}
     end
   end
 
-  def pay(%__MODULE__{} = transaction, actual_amount \\ nil) do
+  # Só lançamentos previstos podem ser pagos ou ignorados. Para desfazer um
+  # pagamento ou um "ignorar", o lançamento deve ser editado de volta para
+  # previsto.
+  def pay(transaction, actual_amount \\ nil)
+
+  def pay(%__MODULE__{status: status}, _actual_amount) when status != :expected,
+    do: {:error, :transaction_not_payable}
+
+  def pay(%__MODULE__{} = transaction, actual_amount) do
     resolved_actual_amount = actual_amount || transaction.expected_amount
 
     with :ok <- validate_expected_amount(transaction.expected_amount),
@@ -61,6 +68,9 @@ defmodule SolarisCore.Finance.Domain.BudgetMonth.Transaction do
       {:ok, %{transaction | status: :paid, actual_amount: resolved_actual_amount}}
     end
   end
+
+  def skip(%__MODULE__{status: status}) when status != :expected,
+    do: {:error, :transaction_not_skippable}
 
   def skip(%__MODULE__{} = transaction) do
     {:ok, %{transaction | status: :skipped, actual_amount: nil}}
@@ -90,17 +100,6 @@ defmodule SolarisCore.Finance.Domain.BudgetMonth.Transaction do
 
   defp validate_occurred_on(%Date{}), do: :ok
   defp validate_occurred_on(_), do: {:error, :occurred_on_required}
-
-  defp validate_category_compatibility(nil, _type), do: :ok
-
-  defp validate_category_compatibility(category_id, type) do
-    case category_id do
-      nil -> :ok
-      _ -> validate_category_loaded(type)
-    end
-  end
-
-  defp validate_category_loaded(_type), do: :ok
 
   defp validate_amounts_against_status(:expected, nil), do: :ok
 

@@ -1,21 +1,19 @@
 defmodule SolarisCore.Application.Queries.GetFinancialAnalyticsPage do
-  import Ecto.Query
-
-  alias SolarisCore.Repo
   alias SolarisCore.Application.Queries.GetFinancialAnalytics
-  alias SolarisCore.Infrastructure.Schemas.BudgetMonthSchema
+  alias SolarisCore.Infrastructure.Clock
+  alias SolarisCore.Infrastructure.Repositories.BudgetMonthRepo
 
   @default_page_size 36
 
   @spec execute(integer(), integer()) :: {:ok, map()}
   def execute(page, page_size \\ @default_page_size) do
-    page_size = min(page_size, @default_page_size)
+    page_size = page_size |> max(1) |> min(@default_page_size)
 
-    case first_budget_month_reference() do
+    case BudgetMonthRepo.first_reference() do
       nil ->
         {:ok,
          %{
-           page: page,
+           page: 1,
            page_size: page_size,
            total_months: 0,
            total_pages: 0,
@@ -25,7 +23,7 @@ defmodule SolarisCore.Application.Queries.GetFinancialAnalyticsPage do
          }}
 
       {first_year, first_month} ->
-        {last_year, last_month} = last_reference_with_data()
+        {last_year, last_month} = BudgetMonthRepo.last_reference()
         total_months = months_between({first_year, first_month}, {last_year, last_month}) + 1
         total_pages = ceil_div(total_months, page_size)
 
@@ -57,25 +55,6 @@ defmodule SolarisCore.Application.Queries.GetFinancialAnalyticsPage do
     end
   end
 
-  defp first_budget_month_reference do
-    from(bm in BudgetMonthSchema,
-      order_by: [asc: bm.reference_year, asc: bm.reference_month],
-      limit: 1,
-      select: {bm.reference_year, bm.reference_month}
-    )
-    |> Repo.one()
-  end
-
-  defp last_reference_with_data do
-    # Último budget_month com transações não-skipped, ou último budget_month existente
-    from(bm in BudgetMonthSchema,
-      order_by: [desc: bm.reference_year, desc: bm.reference_month],
-      limit: 1,
-      select: {bm.reference_year, bm.reference_month}
-    )
-    |> Repo.one()
-  end
-
   defp months_between({year_1, month_1}, {year_2, month_2}) do
     (year_2 - year_1) * 12 + (month_2 - month_1)
   end
@@ -92,7 +71,7 @@ defmodule SolarisCore.Application.Queries.GetFinancialAnalyticsPage do
   defp ceil_div(dividend, divisor), do: div(dividend + divisor - 1, divisor)
 
   defp empty_analytics do
-    today = Date.utc_today()
+    today = Clock.today()
 
     %{
       period: %{start_date: today, end_date: today, month_count: 0},

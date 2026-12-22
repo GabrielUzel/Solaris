@@ -23,18 +23,28 @@ defmodule SolarisCore.Finance.Domain.InvestmentAnalysisRules do
   Marcacao na curva (renda fixa), por transacao de entrada:
 
   - `CDI`/`SELIC`: compoe diariamente `1 + (taxa_diaria/100) * (contratada/100)`.
-    A serie recebida traz a taxa diaria em percentual (ex: `0.054` = 0,054%
-    ao dia) e a taxa contratada e o percentual sobre o indexador (ex: `110` =
-    110% do CDI). Taxa contratada `nil` equivale a 100% do indexador.
+    A serie recebida traz a taxa diaria efetiva em percentual (ex: `0.054267`
+    = 0,054267% ao dia; para SELIC usa-se a Selic over, nao a meta) e a taxa
+    contratada e o percentual sobre o indexador (ex: `110` = 110% do CDI).
+    Taxa contratada `nil` equivale a 100% do indexador. Ver
+    `normalize_daily_rate_series/1` para series anualizadas.
   - `IPCA`: compoe a inflacao acumulada do periodo `produto(1 + valor/100)`
-    (a serie do IPCA e tipicamente mensal) com o spread contratado anual em
-    base 252: `(1 + spread/100)^(dias/252)`. Spread `nil` equivale a 0.
-  - `PREFIXADO`: `(1 + taxa/100)^(dias/252)`. A base 252 dias uteis e a
-    convencao de mercado para titulos prefixados brasileiros; como o dominio
-    nao tem calendario de dias uteis, `dias` conta dias corridos — uma
-    aproximacao documentada. O expoente fracionario e calculado uma unica vez
-    via `:math.pow/2` e convertido de volta para `Decimal`, sem acumulo de
-    erro entre iteracoes.
+    (a serie do IPCA e tipicamente mensal) com o spread contratado anual:
+    `(1 + spread/100)^(dias_corridos/365)`. Spread `nil` equivale a 0.
+  - `PREFIXADO`: `(1 + taxa/100)^(dias_corridos/365)`. A convencao de mercado
+    e `du/252` (dias uteis); como o dominio nao tem calendario de feriados,
+    aproxima-se `du ≈ dias_corridos * 252/365`, o que resulta no expoente
+    `dias_corridos/365`. O expoente fracionario e calculado uma unica vez via
+    `:math.pow/2` e convertido de volta para `Decimal`.
+
+  Periodo das series: para indexadores diarios conta-se `(aplicacao, data]`
+  — o dia da aplicacao nao rende (D+1), o que torna a composicao
+  multiplicativa entre subperiodos. A serie do IPCA, mensal, usa
+  `[aplicacao, data]`.
+
+  Saidas de renda fixa (resgates/vendas) abatem do valor atual a propria
+  marcacao na curva do valor resgatado, da data do resgate ate a data de
+  referencia.
 
   TWR e aproximado por evento (cada transacao com quantidade e a data de
   referencia), nao intraday: o retorno de cada subperiodo e
@@ -58,6 +68,10 @@ defmodule SolarisCore.Finance.Domain.InvestmentAnalysisRules do
 
   @hundred Decimal.new(100)
   @business_days_per_year 252
+  @calendar_days_per_year 365
+  # Nenhuma taxa diaria real passa de 1% ao dia; valores acima disso so
+  # podem ser taxas anualizadas (ex: Selic meta 14.75).
+  @max_plausible_daily_percent Decimal.new(1)
 
   @newton_initial_guess 0.1
   @newton_max_iterations 50
@@ -72,7 +86,7 @@ defmodule SolarisCore.Finance.Domain.InvestmentAnalysisRules do
   resolvidos pela camada de aplicacao (`valuation`):
 
   - Renda fixa: `%{indexer_series: ..., reference_date: ...}` — soma a
-    marcacao na curva de cada transacao de entrada;
+    marcacao na curva de cada entrada e subtrai a de cada saida (minimo 0);
   - Ativo em USD: `%{unit_price_cents: ..., exchange_rate: ...}` —
     `round(quantidade * preco_em_centavos_de_usd * cambio)`;
   - Demais ativos: `%{close_price_cents: ...}` — `quantidade * preco`.
@@ -86,18 +100,22 @@ defmodule SolarisCore.Finance.Domain.InvestmentAnalysisRules do
         reference_date: reference_date
       }) do
     transactions
-    |> Enum.filter(&InvestmentTransaction.entry?/1)
+    |> Enum.filter(&(Date.compare(&1.transaction_date, reference_date) != :gt))
     |> Enum.map(fn transaction ->
-      curve_marked_value_cents(
-        transaction.amount_invested_cents,
-        asset.indexer,
-        indexer_series,
-        asset.indexer_rate_percent,
-        transaction.transaction_date,
-        reference_date
-      )
+      marked =
+        curve_marked_value_cents(
+          transaction.amount_invested_cents,
+          asset.indexer,
+          indexer_series,
+          asset.indexer_rate_percent,
+          transaction.transaction_date,
+          reference_date
+        )
+
+      if InvestmentTransaction.entry?(transaction), do: marked, else: -marked
     end)
     |> Enum.sum()
+    |> max(0)
   end
 
   def current_market_value_cents(%Asset{market: :us_market}, transactions, %{
@@ -153,7 +171,7 @@ defmodule SolarisCore.Finance.Domain.InvestmentAnalysisRules do
 
     factor =
       indexer_series
-      |> filter_period(from_date, to_date)
+      |> filter_daily_period(from_date, to_date)
       |> Enum.reduce(Decimal.new(1), fn %{value: daily_percent}, acc ->
         daily_rate =
           daily_percent
@@ -373,7 +391,7 @@ defmodule SolarisCore.Finance.Domain.InvestmentAnalysisRules do
   positivos).
 
   Resolve por Newton-Raphson (chute inicial 10%, ate 50 iteracoes) com
-  fallback para bissecao no intervalo [-99,99%, 100000%]. Retorna
+  fallback para bissecao no intervalo [-99,99%, 1000%]. Retorna
   `{:error, :xirr_not_converged}` quando nao converge ou quando nao ha
   fluxos com sinais opostos. Os centavos entram como inteiros em cada termo
   do VPL; apenas a taxa final vira `Decimal` — e a unica etapa deste modulo
@@ -487,6 +505,37 @@ defmodule SolarisCore.Finance.Domain.InvestmentAnalysisRules do
     |> Decimal.from_float()
   end
 
+  @doc """
+  Garante que a serie de um indexador diario (CDI/SELIC) esteja em % ao dia.
+  Pontos com valor acima de 1% sao tratados como taxa anualizada (base 252)
+  e convertidos: `((1 + anual/100)^(1/252) - 1) * 100`.
+  """
+  @spec normalize_daily_rate_series([indicator_point()]) :: [indicator_point()]
+  def normalize_daily_rate_series(indexer_series) do
+    Enum.map(indexer_series, fn %{value: value} = point ->
+      if Decimal.compare(value, @max_plausible_daily_percent) == :gt do
+        %{point | value: annual_to_daily_percent(value)}
+      else
+        point
+      end
+    end)
+  end
+
+  defp annual_to_daily_percent(%Decimal{} = annual_percent) do
+    daily_factor =
+      :math.pow(1 + Decimal.to_float(annual_percent) / 100, 1 / @business_days_per_year)
+
+    ((daily_factor - 1) * 100)
+    |> Float.round(8)
+    |> Decimal.from_float()
+  end
+
+  defp filter_daily_period(indexer_series, from_date, to_date) do
+    Enum.filter(indexer_series, fn %{date: date} ->
+      Date.compare(date, from_date) == :gt and Date.compare(date, to_date) != :gt
+    end)
+  end
+
   defp filter_period(indexer_series, from_date, to_date) do
     Enum.filter(indexer_series, fn %{date: date} ->
       Date.compare(date, from_date) != :lt and Date.compare(date, to_date) != :gt
@@ -499,7 +548,7 @@ defmodule SolarisCore.Finance.Domain.InvestmentAnalysisRules do
 
   defp annual_factor(%Decimal{} = rate_percent, days) do
     base = 1 + Decimal.to_float(rate_percent) / 100
-    Decimal.from_float(:math.pow(base, days / @business_days_per_year))
+    Decimal.from_float(:math.pow(base, days / @calendar_days_per_year))
   end
 
   defp round_cents(%Decimal{} = value) do

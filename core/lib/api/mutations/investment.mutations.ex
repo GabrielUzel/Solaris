@@ -19,6 +19,11 @@ defmodule SolarisCoreWeb.Api.Mutations.InvestmentMutations do
       resolve(&InvestmentResolver.register_sale/3)
     end
 
+    field :register_redemption, non_null(:investment) do
+      arg(:input, non_null(:register_redemption_input))
+      resolve(&InvestmentResolver.register_redemption/3)
+    end
+
     field :register_income, non_null(:dividend_income) do
       arg(:input, non_null(:register_income_input))
       resolve(&InvestmentResolver.register_income/3)

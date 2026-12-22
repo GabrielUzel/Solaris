@@ -3,6 +3,7 @@ defmodule SolarisCore.Infrastructure.MarketData.ExchangeRateProviderImpl do
 
   require Logger
 
+  alias SolarisCore.Infrastructure.Clock
   alias SolarisCore.Infrastructure.MarketData.BrapiClient
   alias SolarisCore.Infrastructure.MarketData.SnapshotCache
   alias SolarisCore.Infrastructure.Repositories.ExchangeRateSnapshotRepo
@@ -17,7 +18,7 @@ defmodule SolarisCore.Infrastructure.MarketData.ExchangeRateProviderImpl do
 
   defp cached_rate(pair, date) do
     case ExchangeRateSnapshotRepo.get_by_pair_and_date(pair, date) do
-      {:ok, snapshot} -> {:ok, snapshot.rate}
+      {:ok, snapshot} -> SnapshotCache.classify(date, snapshot.fetched_at, snapshot.rate)
       {:error, :not_found} -> {:error, :not_found}
     end
   end
@@ -30,11 +31,17 @@ defmodule SolarisCore.Infrastructure.MarketData.ExchangeRateProviderImpl do
   end
 
   defp fetch_remote(pair, date) do
-    if Date.compare(date, Date.utc_today()) == :eq do
+    if Date.compare(date, Clock.today()) == :eq do
       BrapiClient.fetch_currency_rate(pair)
     else
-      with {:ok, points} <- BrapiClient.fetch_currency_historical(pair, date, date) do
-        case Enum.find(points, &(&1.date == date)) || List.last(points) do
+      # Janela de 7 dias para trás: sem cotação no fim de semana/feriado,
+      # vale a última cotação anterior à data.
+      with {:ok, points} <-
+             BrapiClient.fetch_currency_historical(pair, Date.add(date, -7), date) do
+        points
+        |> Enum.filter(&(Date.compare(&1.date, date) != :gt))
+        |> Enum.max_by(& &1.date, Date, fn -> nil end)
+        |> case do
           nil -> {:error, :no_data}
           %{rate: rate} -> {:ok, rate}
         end

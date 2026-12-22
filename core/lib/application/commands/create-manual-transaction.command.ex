@@ -2,6 +2,7 @@ defmodule SolarisCore.Application.Commands.CreateManualTransaction do
   alias SolarisCore.Finance.Domain.BudgetMonth
   alias SolarisCore.Finance.Domain.BudgetMonth.Transaction
   alias SolarisCore.Finance.Domain.CategoryCompatibilityPolicy
+  alias SolarisCore.Infrastructure.Clock
   alias SolarisCore.Infrastructure.Repositories.BudgetMonthRepo
   alias SolarisCore.Infrastructure.Repositories.CategoryRepo
 
@@ -13,7 +14,7 @@ defmodule SolarisCore.Application.Commands.CreateManualTransaction do
          transaction_attrs <- build_transaction_attrs(attrs),
          {:ok, transaction} <- Transaction.new(transaction_attrs),
          {:ok, updated} <- BudgetMonth.add_transaction(budget_month, transaction) do
-      BudgetMonthRepo.update(updated)
+      BudgetMonthRepo.update(BudgetMonth.reconcile_status(updated, Clock.today()))
     end
   end
 

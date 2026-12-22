@@ -1,17 +1,12 @@
 defmodule SolarisCore.Application.Queries.GetFinancialAnalytics do
-  import Ecto.Query
-
-  alias SolarisCore.Repo
-  alias SolarisCore.Infrastructure.Schemas.BudgetMonthSchema
-  alias SolarisCore.Infrastructure.Schemas.CategorySchema
-  alias SolarisCore.Infrastructure.Schemas.TransactionSchema
+  alias SolarisCore.Infrastructure.Repositories.TransactionRepo
 
   @category_limit 8
   @month_labels ~w(Jan Fev Mar Abr Mai Jun Jul Ago Set Out Nov Dez)
 
   @spec execute(Date.t(), Date.t()) :: {:ok, map()}
   def execute(start_date, end_date) do
-    transactions = fetch_eligible_transactions(start_date, end_date)
+    transactions = TransactionRepo.list_for_analytics(start_date, end_date)
 
     {:ok,
      %{
@@ -23,51 +18,24 @@ defmodule SolarisCore.Application.Queries.GetFinancialAnalytics do
      }}
   end
 
-  defp fetch_eligible_transactions(start_date, end_date) do
-    from(t in TransactionSchema,
-      join: bm in BudgetMonthSchema,
-      on: bm.id == t.budget_month_id,
-      left_join: c in CategorySchema,
-      on: c.id == t.category_id,
-      where: t.occurred_on >= ^start_date and t.occurred_on <= ^end_date,
-      where: t.status != :skipped,
-      select: %{
-        id: t.id,
-        type: t.type,
-        expected_amount: t.expected_amount,
-        actual_amount: t.actual_amount,
-        payment_method: t.payment_method,
-        occurred_on: t.occurred_on,
-        status: t.status,
-        budget_month_id: t.budget_month_id,
-        reference_year: bm.reference_year,
-        reference_month: bm.reference_month,
-        category_id: t.category_id,
-        category_name: c.name,
-        category_color: c.color
-      }
-    )
-    |> Repo.all()
-  end
-
   defp build_period(start_date, end_date, transactions) do
     case transactions do
       [] ->
         %{
           start_date: start_date,
           end_date: end_date,
-          month_count: max(months_between(start_date, end_date), 0)
+          month_count: month_count(start_date, end_date)
         }
 
       _ ->
         occurred_dates = Enum.map(transactions, & &1.occurred_on)
-        min_date = Enum.min(occurred_dates)
-        max_date = Enum.max(occurred_dates)
+        min_date = Enum.min(occurred_dates, Date)
+        max_date = Enum.max(occurred_dates, Date)
 
         %{
           start_date: min_date,
           end_date: max_date,
-          month_count: max(months_between(min_date, max_date), 0)
+          month_count: month_count(min_date, max_date)
         }
     end
   end
@@ -190,7 +158,9 @@ defmodule SolarisCore.Application.Queries.GetFinancialAnalytics do
     "#{Enum.at(@month_labels, month - 1)}/#{short_year}"
   end
 
-  defp months_between(start_date, end_date) do
-    (end_date.year - start_date.year) * 12 + (end_date.month - start_date.month)
+  # Quantidade de meses do calendário cobertos pelo período, inclusive nas
+  # duas pontas (jan–jan = 1, jan–mar = 3).
+  defp month_count(start_date, end_date) do
+    max((end_date.year - start_date.year) * 12 + (end_date.month - start_date.month) + 1, 0)
   end
 end

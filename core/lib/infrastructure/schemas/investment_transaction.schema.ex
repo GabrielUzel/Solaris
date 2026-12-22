@@ -18,6 +18,7 @@ defmodule SolarisCore.Infrastructure.Schemas.InvestmentTransactionSchema do
     field(:unit_price_cents, :integer)
     field(:transaction_date, :date)
     field(:fees_cents, :integer, default: 0)
+    field(:cost_basis_cents, :integer)
     field(:notes, :string)
 
     belongs_to(:investment, SolarisCore.Infrastructure.Schemas.InvestmentSchema)
@@ -38,6 +39,7 @@ defmodule SolarisCore.Infrastructure.Schemas.InvestmentTransactionSchema do
       :unit_price_cents,
       :transaction_date,
       :fees_cents,
+      :cost_basis_cents,
       :notes
     ])
     |> validate_required([
@@ -53,6 +55,7 @@ defmodule SolarisCore.Infrastructure.Schemas.InvestmentTransactionSchema do
     |> validate_number(:quantity, greater_than: 0)
     |> validate_number(:unit_price_cents, greater_than: 0)
     |> validate_number(:fees_cents, greater_than_or_equal_to: 0)
+    |> validate_number(:cost_basis_cents, greater_than_or_equal_to: 0)
     |> foreign_key_constraint(:investment_id)
   end
 

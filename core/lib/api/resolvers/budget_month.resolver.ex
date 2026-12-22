@@ -57,7 +57,7 @@ defmodule SolarisCoreWeb.Api.Resolvers.BudgetMonthResolver do
   end
 
   def get_financial_analytics_page(_parent, %{page: page} = args, _resolution) do
-    page_size = Map.get(args, :page_size, 36)
+    page_size = args[:page_size] || 36
     GetFinancialAnalyticsPage.execute(page, page_size) |> translate()
   end
 

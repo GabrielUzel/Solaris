@@ -1,5 +1,11 @@
 defmodule SolarisCore.Finance.Domain.InvestmentTransaction do
-  @enforce_keys [:id, :investment_id, :transaction_type, :amount_invested_cents, :transaction_date]
+  @enforce_keys [
+    :id,
+    :investment_id,
+    :transaction_type,
+    :amount_invested_cents,
+    :transaction_date
+  ]
   defstruct [
     :id,
     :investment_id,
@@ -12,6 +18,7 @@ defmodule SolarisCore.Finance.Domain.InvestmentTransaction do
     :unit_price_cents,
     :transaction_date,
     :fees_cents,
+    :cost_basis_cents,
     :notes,
     :created_at,
     :updated_at
@@ -29,6 +36,7 @@ defmodule SolarisCore.Finance.Domain.InvestmentTransaction do
           unit_price_cents: integer() | nil,
           transaction_date: Date.t(),
           fees_cents: integer() | nil,
+          cost_basis_cents: integer() | nil,
           notes: String.t() | nil,
           created_at: term() | nil,
           updated_at: term() | nil
@@ -52,7 +60,8 @@ defmodule SolarisCore.Finance.Domain.InvestmentTransaction do
          :ok <- validate_exchange_rate_used(attrs[:exchange_rate_used]),
          :ok <- validate_amount_invested_usd_cents(attrs[:amount_invested_usd_cents]),
          :ok <- validate_transaction_date(attrs[:transaction_date]),
-         :ok <- validate_fees_cents(attrs[:fees_cents]) do
+         :ok <- validate_fees_cents(attrs[:fees_cents]),
+         :ok <- validate_cost_basis_cents(attrs[:transaction_type], attrs[:cost_basis_cents]) do
       {:ok, struct!(__MODULE__, attrs)}
     end
   end
@@ -108,4 +117,12 @@ defmodule SolarisCore.Finance.Domain.InvestmentTransaction do
   defp validate_fees_cents(nil), do: :ok
   defp validate_fees_cents(fees) when is_integer(fees) and fees >= 0, do: :ok
   defp validate_fees_cents(_), do: {:error, :fees_cents_must_be_non_negative}
+
+  # Custo baixado só faz sentido em resgates (renda fixa, sem quantidade).
+  defp validate_cost_basis_cents(_type, nil), do: :ok
+
+  defp validate_cost_basis_cents(:redemption, cost) when is_integer(cost) and cost >= 0,
+    do: :ok
+
+  defp validate_cost_basis_cents(_type, _cost), do: {:error, :invalid_cost_basis}
 end

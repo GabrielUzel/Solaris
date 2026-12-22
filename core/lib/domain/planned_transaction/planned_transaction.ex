@@ -40,10 +40,18 @@ defmodule SolarisCore.Finance.Domain.PlannedTransaction do
   end
 
   def applies_to_month?(%__MODULE__{active: true, starts_on: starts_on}, %Date{} = month_date) do
-    Date.compare(Date.beginning_of_month(month_date), Date.beginning_of_month(starts_on)) != :lt
+    started_by_month?(starts_on, month_date)
   end
 
   def applies_to_month?(%__MODULE__{active: false}, _month_date), do: false
+
+  @doc """
+  Uma recorrência vale para o mês inteiro em que começa, mesmo que
+  `starts_on` seja no meio do mês.
+  """
+  def started_by_month?(%Date{} = starts_on, %Date{} = month_date) do
+    Date.compare(Date.beginning_of_month(month_date), Date.beginning_of_month(starts_on)) != :lt
+  end
 
   def effective_day_for_month(%__MODULE__{day_of_month: day}, %Date{} = month_date) do
     min(day, Date.days_in_month(month_date))

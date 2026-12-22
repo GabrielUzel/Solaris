@@ -56,6 +56,21 @@ defmodule SolarisCoreWeb.Api.ErrorMessages do
     cannot_remove_planned_transaction: "Lançamentos planejados não podem ser removidos do mês",
     planned_transaction_already_materialized:
       "Este lançamento planejado já foi lançado neste mês",
+    transaction_not_payable: "Apenas lançamentos previstos podem ser marcados como pagos",
+    transaction_not_skippable: "Apenas lançamentos previstos podem ser ignorados",
+    occurred_on_outside_budget_month:
+      "A data do lançamento deve estar dentro do mês orçamentário",
+    category_type_change_not_allowed:
+      "Não é possível alterar o tipo de uma categoria que já possui lançamentos ou recorrências",
+    category_in_use:
+      "Não é possível excluir uma categoria que já possui lançamentos ou recorrências",
+    redemption_only_for_fixed_income: "Resgates só podem ser registrados em renda fixa",
+    transaction_date_before_opening:
+      "A data da operação não pode ser anterior à abertura do investimento",
+    historical_unavailable: "Histórico de cotações indisponível no plano atual da API",
+    redemption_valuation_unavailable:
+      "Não foi possível calcular o saldo do título na data do resgate. Verifique a chave da brapi nas Configurações.",
+    invalid_cost_basis: "Custo baixado inválido",
 
     # Lançamentos planejados
     invalid_planned_transaction_type: "Tipo de lançamento planejado inválido",

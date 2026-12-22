@@ -42,6 +42,7 @@ defmodule SolarisCore.Infrastructure.Repositories.InvestmentTransactionRepo do
       unit_price_cents: domain.unit_price_cents,
       transaction_date: domain.transaction_date,
       fees_cents: domain.fees_cents || 0,
+      cost_basis_cents: domain.cost_basis_cents,
       notes: domain.notes
     }
   end
@@ -60,6 +61,7 @@ defmodule SolarisCore.Infrastructure.Repositories.InvestmentTransactionRepo do
         unit_price_cents: schema.unit_price_cents,
         transaction_date: schema.transaction_date,
         fees_cents: schema.fees_cents,
+        cost_basis_cents: schema.cost_basis_cents,
         notes: schema.notes,
         created_at: schema.inserted_at,
         updated_at: schema.updated_at

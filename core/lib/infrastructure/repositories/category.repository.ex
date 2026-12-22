@@ -35,6 +35,7 @@ defmodule SolarisCore.Infrastructure.Repositories.CategoryRepo do
 
   def list_all do
     CategorySchema
+    |> order_by([c], asc: c.name)
     |> Repo.all()
     |> Enum.map(&to_domain/1)
   end
@@ -42,6 +43,7 @@ defmodule SolarisCore.Infrastructure.Repositories.CategoryRepo do
   def list_by_type(type) do
     CategorySchema
     |> where([c], c.type == ^type)
+    |> order_by([c], asc: c.name)
     |> Repo.all()
     |> Enum.map(&to_domain/1)
   end
@@ -57,7 +59,11 @@ defmodule SolarisCore.Infrastructure.Repositories.CategoryRepo do
 
   def delete(id) do
     with {:ok, schema} <- ok_or_error(Repo.get(CategorySchema, id)) do
-      Repo.delete(schema)
+      schema
+      |> Ecto.Changeset.change()
+      |> Ecto.Changeset.no_assoc_constraint(:planned_transactions)
+      |> Ecto.Changeset.no_assoc_constraint(:budget_month_transactions)
+      |> Repo.delete()
     end
   end
 

@@ -3,6 +3,6 @@ defmodule SolarisCore.Finance.Domain.AssetPriceProvider do
 
   @callback fetch_price(asset :: Asset.t(), date :: Date.t()) ::
               {:ok, close_price_cents :: integer()}
-              | {:error, :no_public_price, indexer_value: Decimal.t() | nil}
+              | {:error, {:no_public_price, indexer_value :: Decimal.t() | nil}}
               | {:error, term()}
 end
