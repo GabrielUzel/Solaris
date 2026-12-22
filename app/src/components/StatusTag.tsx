@@ -4,24 +4,32 @@ type Props = {
   status: Status;
 };
 
-const config: Record<Status, { label: string; className: string }> = {
-  PAID: { label: "Pago", className: "bg-success/10 text-success" },
-  PENDING: { label: "Pendente", className: "bg-error/10 text-error" },
-  SKIPPED: { label: "Ignorado", className: "bg-warning/10 text-warning" },
-  ACTIVE: { label: "Ativo", className: "bg-success/10 text-success" },
+// Ponto colorido + rótulo: leitura rápida em tabelas densas sem competir
+// visualmente com os valores.
+const config: Record<Status, { label: string; dot: string; text: string }> = {
+  PAID: { label: "Pago", dot: "bg-success", text: "text-primary-text" },
+  PENDING: { label: "Pendente", dot: "bg-warning", text: "text-primary-text" },
+  SKIPPED: {
+    label: "Ignorado",
+    dot: "bg-tertiary-text",
+    text: "text-secondary-text",
+  },
+  ACTIVE: { label: "Ativo", dot: "bg-success", text: "text-primary-text" },
   INACTIVE: {
     label: "Inativo",
-    className: "bg-secondary-text/10 text-secondary-text",
+    dot: "bg-tertiary-text",
+    text: "text-secondary-text",
   },
 };
 
 export default function StatusTag({ status }: Props) {
-  const { label, className } = config[status];
+  const { label, dot, text } = config[status];
 
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${className}`}
+      className={`inline-flex items-center gap-1.5 text-xs font-medium ${text}`}
     >
+      <span className={`h-1.5 w-1.5 rounded-full ${dot}`} aria-hidden="true" />
       {label}
     </span>
   );

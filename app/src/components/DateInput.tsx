@@ -18,14 +18,20 @@ export default function DateInput({
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!open) return;
+
     function onClickOutside(event: MouseEvent) {
       if (!rootRef.current?.contains(event.target as Node)) {
         setOpen(false);
       }
     }
 
+    // Esc fecha só o popover; preventDefault impede que o mesmo Esc feche
+    // o modal/drawer onde o campo está.
     function onEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      setOpen(false);
     }
 
     document.addEventListener("mousedown", onClickOutside);
@@ -35,7 +41,7 @@ export default function DateInput({
       document.removeEventListener("mousedown", onClickOutside);
       document.removeEventListener("keydown", onEscape);
     };
-  }, []);
+  }, [open]);
 
   const selectedDate = value ? parseISODate(value) : undefined;
   const minDate = min ? parseISODate(min) : undefined;
@@ -58,7 +64,7 @@ export default function DateInput({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="flex w-full items-center justify-between rounded-lg border border-primary-border bg-input-background px-3 py-2 text-sm text-primary-text focus:border-focus-border focus:outline-none"
+        className="field flex w-full items-center justify-between"
       >
         <span className={value ? "text-primary-text" : "text-secondary-text"}>
           {value ? formatBR(value) : "Selecionar data"}

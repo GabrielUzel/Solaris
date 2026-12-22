@@ -119,7 +119,7 @@ function RegisterSaleForm({
               setQuantity(e.target.value);
             }}
             disabled={saleType === "FULL_SELL"}
-            className="rounded-lg border border-primary-border bg-input-background px-3 py-2 text-sm text-primary-text [appearance:textfield] focus:border-focus-border focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            className="field field-number"
           />
         </Field>
 

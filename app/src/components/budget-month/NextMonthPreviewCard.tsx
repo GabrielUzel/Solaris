@@ -1,4 +1,5 @@
 import Button from "../Button";
+import Panel, { PanelEmpty } from "../Panel";
 import { useNextUnopenedBudgetMonth } from "../../hooks/use-next-unopened-budget-month";
 import { useBudgetMonthPreview } from "../../hooks/use-budget-month-preview";
 import formatMonthYear from "../../utils/formatMonthYear";
@@ -6,15 +7,9 @@ import NextMonthPreviewSummary from "./NextMonthPreviewSummary";
 import NextMonthPreviewTransactionsCompact from "./NextMonthPreviewTransactionsCompact";
 
 const skeleton = (
-  <>
-    <div className="h-4 w-48 animate-pulse rounded bg-input-background" />
-    <div className="flex-1 animate-pulse rounded-lg bg-input-background" />
-  </>
-);
-
-const emptyState = (
-  <div className="flex items-center justify-center rounded-lg bg-secondary-background px-4 py-6 text-center text-sm text-secondary-text">
-    Nenhuma transação planejada para este mês.
+  <div className="flex flex-col gap-3 p-4">
+    <div className="h-4 w-48 animate-pulse rounded bg-hover-background" />
+    <div className="h-32 animate-pulse rounded-lg bg-hover-background" />
   </div>
 );
 
@@ -45,46 +40,35 @@ export default function NextMonthPreviewCard() {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3 rounded-2xl border border-primary-border bg-card-background p-5">
+    <Panel
+      flush
+      className="h-full"
+      bodyClassName="flex min-h-0 flex-1 flex-col"
+      title="Próximo mês"
+      description={
+        preview
+          ? formatMonthYear(preview.referenceYear, preview.referenceMonth)
+          : undefined
+      }
+    >
       {showSkeleton ? (
         skeleton
       ) : referenceError || previewError ? (
-        <>
-          <h2 className="text-sm font-semibold text-primary-text">
-            Próximo mês
-          </h2>
+        <div className="flex flex-col items-start gap-3 p-4">
           <p className="text-sm text-secondary-text">
-            Não foi possível carregar o preview do próximo mês.
+            Não foi possível carregar a prévia do próximo mês.
           </p>
-          <Button
-            variant="secondary"
-            onClick={handleRetry}
-            className="self-start"
-          >
+          <Button variant="secondary" size="sm" onClick={handleRetry}>
             Tentar novamente
           </Button>
-        </>
+        </div>
       ) : reference === null ? (
-        <>
-          <h2 className="text-sm font-semibold text-primary-text">
-            Próximo mês
-          </h2>
-          {emptyState}
-        </>
+        <PanelEmpty>Nenhum lançamento planejado para o próximo mês.</PanelEmpty>
       ) : preview ? (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-primary-text">
-              Próximo mês ·{" "}
-              {formatMonthYear(preview.referenceYear, preview.referenceMonth)}
-            </h2>
-            <span className="text-xs text-secondary-text">
-              {preview.summary.transactionCount} lançamentos
-            </span>
-          </div>
           <NextMonthPreviewSummary summary={preview.summary} />
           {preview.transactions.length === 0 ? (
-            emptyState
+            <PanelEmpty>Nenhum lançamento planejado para este mês.</PanelEmpty>
           ) : (
             <NextMonthPreviewTransactionsCompact
               transactions={preview.transactions}
@@ -94,6 +78,6 @@ export default function NextMonthPreviewCard() {
       ) : (
         skeleton
       )}
-    </div>
+    </Panel>
   );
 }

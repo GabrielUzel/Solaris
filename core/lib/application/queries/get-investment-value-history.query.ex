@@ -1,7 +1,9 @@
 defmodule SolarisCore.Application.Queries.GetInvestmentValueHistory do
+  alias SolarisCore.Application.Queries.Support.InvestmentValuation
   alias SolarisCore.Finance.Domain.Asset
   alias SolarisCore.Finance.Domain.InvestmentAnalysisRules
   alias SolarisCore.Finance.Domain.InvestmentRules
+  alias SolarisCore.Infrastructure.Clock
   alias SolarisCore.Infrastructure.MarketData.BrapiClient
   alias SolarisCore.Infrastructure.MarketData.FinnhubClient
   alias SolarisCore.Infrastructure.Repositories.AssetPriceSnapshotRepo
@@ -17,7 +19,7 @@ defmodule SolarisCore.Application.Queries.GetInvestmentValueHistory do
     with {:ok, investment} <- InvestmentRepo.get(investment_id),
          {:ok, asset} <- AssetRepo.get(investment.asset_id) do
       from = opts[:from] || investment.opened_at
-      to = opts[:to] || Date.utc_today()
+      to = opts[:to] || Clock.today()
 
       transactions = InvestmentTransactionRepo.list_by_investment(investment.id)
 
@@ -157,7 +159,7 @@ defmodule SolarisCore.Application.Queries.GetInvestmentValueHistory do
       |> Enum.uniq()
       |> Enum.sort(Date)
 
-    case fetch_indexer_series(asset, investment.opened_at, to) do
+    case InvestmentValuation.fetch_indexer_series(asset, investment.opened_at, to) do
       {:ok, indexer_series} ->
         points =
           Enum.map(dates, fn date ->
@@ -190,27 +192,6 @@ defmodule SolarisCore.Application.Queries.GetInvestmentValueHistory do
   end
 
   defp market_value_at(
-         %Asset{asset_type: :fixed_income} = asset,
-         investment,
-         transactions,
-         date,
-         _snapshot,
-         _rate_lookup,
-         _opts
-       ) do
-    case fetch_indexer_series(asset, investment.opened_at, date) do
-      {:ok, indexer_series} ->
-        InvestmentAnalysisRules.current_market_value_cents(asset, transactions, %{
-          indexer_series: indexer_series,
-          reference_date: date
-        })
-
-      {:error, _reason} ->
-        nil
-    end
-  end
-
-  defp market_value_at(
          %Asset{market: :us_market} = asset,
          _investment,
          transactions,
@@ -219,7 +200,7 @@ defmodule SolarisCore.Application.Queries.GetInvestmentValueHistory do
          rate_lookup,
          opts
        ) do
-    case fetch_rate(date, rate_lookup, opts) do
+    case InvestmentValuation.fetch_rate(date, opts, %{rates: rate_lookup}) do
       {:ok, rate} ->
         InvestmentAnalysisRules.current_market_value_cents(asset, transactions, %{
           unit_price_cents: snapshot.close_price_cents,
@@ -243,46 +224,6 @@ defmodule SolarisCore.Application.Queries.GetInvestmentValueHistory do
     InvestmentAnalysisRules.current_market_value_cents(asset, transactions, %{
       close_price_cents: snapshot.close_price_cents
     })
-  end
-
-  defp fetch_rate(date, rate_lookup, opts) do
-    case Map.get(rate_lookup, date) do
-      nil -> fetch_rate_from_provider(date, opts)
-      rate -> {:ok, rate}
-    end
-  end
-
-  defp fetch_rate_from_provider(date, opts) do
-    case resolve_provider(opts, :exchange_rate_provider) do
-      {:ok, provider} ->
-        case provider.fetch_rate(@usd_brl_pair, date) do
-          {:ok, rate} -> {:ok, rate}
-          {:error, _reason} -> {:error, :price_unavailable}
-        end
-
-      {:error, :price_unavailable} ->
-        {:error, :price_unavailable}
-    end
-  end
-
-  defp fetch_indexer_series(%Asset{indexer: nil}, _from_date, _to_date),
-    do: {:error, :price_unavailable}
-
-  defp fetch_indexer_series(%Asset{indexer: :PREFIXADO}, _from_date, _to_date), do: {:ok, []}
-
-  defp fetch_indexer_series(%Asset{indexer: indexer}, from_date, to_date) do
-    case BrapiClient.fetch_macro_indicator(Atom.to_string(indexer), from_date, to_date) do
-      {:ok, indexer_series} -> {:ok, indexer_series}
-      {:error, :brapi_key_not_configured} -> {:error, :brapi_key_not_configured}
-      {:error, _reason} -> {:error, :price_unavailable}
-    end
-  end
-
-  defp resolve_provider(opts, key) do
-    case Keyword.get(opts, key) || Application.get_env(:solaris_core, key) do
-      nil -> {:error, :price_unavailable}
-      provider -> {:ok, provider}
-    end
   end
 
   defp external_symbol(%Asset{external_symbol: nil, ticker: ticker}), do: ticker

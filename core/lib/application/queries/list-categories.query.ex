@@ -1,14 +1,6 @@
 defmodule SolarisCore.Application.Queries.ListCategories do
-  import Ecto.Query
-
-  alias SolarisCore.Repo
-  alias SolarisCore.Infrastructure.Schemas.CategorySchema
+  alias SolarisCore.Infrastructure.Repositories.CategoryRepo
 
   @spec execute() :: {:ok, [map()]}
-  def execute do
-    categories =
-      Repo.all(from(c in CategorySchema, order_by: [asc: c.name]))
-
-    {:ok, categories}
-  end
+  def execute, do: {:ok, CategoryRepo.list_all()}
 end

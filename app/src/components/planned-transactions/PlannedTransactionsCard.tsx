@@ -1,11 +1,12 @@
 import Button from "../Button";
+import Panel, { PanelEmpty } from "../Panel";
+import Amount from "../Amount";
 import Plus from "../../assets/icons/plus.svg?react";
 import Edit from "../../assets/icons/edit.svg?react";
 import Trash from "../../assets/icons/trash.svg?react";
-import Check from "../../assets/icons/check.svg?react";
-import StatusTag from "../StatusTag";
+import Pause from "../../assets/icons/circle-minus.svg?react";
+import Resume from "../../assets/icons/circle-check.svg?react";
 import type { PlannedTransaction } from "../../api/types/planned-transaction";
-import formatCurrency from "../../utils/formatCurrency";
 
 type Props = {
   transactions: PlannedTransaction[];
@@ -24,48 +25,41 @@ export default function PlannedTransactionsCard({
   onDeactivate,
   onReactivate,
 }: Props) {
+  const activeCount = transactions.filter((t) => t.active).length;
+
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-primary-border bg-card-background p-5 shadow-default">
-      <div className="flex items-center justify-between">
-        <div className="flex flex-col gap-0.5">
-          <h2 className="text-sm font-semibold text-primary-text">
-            Lançamentos planejados
-          </h2>
-          <span className="text-xs text-secondary-text">
-            {transactions.length} itens
-          </span>
-        </div>
-
-        <Button
-          variant="primary"
-          onClick={onAdd}
-          aria-label="Adicionar lançamento planejado"
-          title="Adicionar lançamento planejado"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" /> Novo planejado
+    <Panel
+      flush
+      title="Lançamentos planejados"
+      description={`${activeCount} ativo${activeCount === 1 ? "" : "s"} de ${transactions.length}`}
+      actions={
+        <Button variant="secondary" size="sm" onClick={onAdd}>
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+          Novo planejado
         </Button>
-      </div>
-
+      }
+    >
       {transactions.length === 0 ? (
-        <div className="rounded-lg bg-secondary-background px-4 py-6 text-sm text-secondary-text">
-          Nenhum lançamento planejado cadastrado.
-        </div>
+        <PanelEmpty>
+          Cadastre receitas e despesas que se repetem todo mês; elas entram
+          automaticamente nos próximos meses.
+        </PanelEmpty>
       ) : (
-        <div className="overflow-hidden rounded-lg border border-primary-border">
-          <table className="w-full table-fixed">
-            <thead className="bg-secondary-background">
-              <tr className="text-left text-xs font-medium text-secondary-text">
-                <th className="w-[28%] px-4 py-3">Descrição</th>
-                <th className="w-[10%] px-2 py-3">Status</th>
-                <th className="w-[10%] px-2 py-3">Tipo</th>
-                <th className="w-[8%] px-2 py-3">Dia</th>
-                <th className="w-[16%] px-2 py-3">Categoria</th>
-                <th className="w-[13%] px-2 py-3 text-right">Valor</th>
-                <th className="w-[15%] px-3 py-3 text-right">Ações</th>
+        <div className="overflow-x-auto">
+          <table className="data-table table-fixed">
+            <thead>
+              <tr>
+                <th className="w-[56px]">Dia</th>
+                <th>Descrição</th>
+                <th className="w-[150px]">Categoria</th>
+                <th className="w-[130px] text-right">Valor</th>
+                <th className="w-[112px]">
+                  <span className="sr-only">Ações</span>
+                </th>
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-primary-border">
+            <tbody>
               {transactions.map((transaction) => (
                 <PlannedTransactionRow
                   key={transaction.id}
@@ -80,7 +74,7 @@ export default function PlannedTransactionsCard({
           </table>
         </div>
       )}
-    </div>
+    </Panel>
   );
 }
 
@@ -97,122 +91,91 @@ function PlannedTransactionRow({
   onDeactivate: (transaction: PlannedTransaction) => void;
   onReactivate: (transaction: PlannedTransaction) => void;
 }) {
-  function stopPropagation(e: React.MouseEvent) {
-    e.stopPropagation();
-  }
+  const inactive = !transaction.active;
 
   return (
-    <tr className="bg-card-background transition-colors hover:bg-hover-background/40">
-      <td className="px-4 py-3 align-middle">
-        <span className="truncate text-sm font-medium text-primary-text">
-          {transaction.description}
+    <tr className={inactive ? "opacity-55" : ""}>
+      <td className="num text-[13px] text-secondary-text">
+        {String(transaction.dayOfMonth).padStart(2, "0")}
+      </td>
+
+      <td>
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="truncate font-medium text-primary-text">
+            {transaction.description}
+          </span>
+          {inactive && (
+            <span className="shrink-0 rounded border border-primary-border px-1.5 text-[11px] leading-[18px] text-tertiary-text">
+              Inativo
+            </span>
+          )}
+        </div>
+      </td>
+
+      <td>
+        <span className="flex min-w-0 items-center gap-2 text-[13px] text-secondary-text">
+          <span
+            className="h-2 w-2 shrink-0 rounded-full"
+            style={{
+              backgroundColor:
+                transaction.categoryColor ?? "var(--tertiary-text)",
+            }}
+            aria-hidden="true"
+          />
+          <span className="truncate">{transaction.categoryName ?? "—"}</span>
         </span>
       </td>
 
-      <td className="px-2 py-3 align-middle">
-        <StatusTag status={transaction.active ? "ACTIVE" : "INACTIVE"} />
+      <td className="text-right font-medium">
+        <Amount value={transaction.amount} type={transaction.type} />
       </td>
 
-      <td className="px-2 py-3 align-middle text-sm text-secondary-text">
-        {transaction.type === "INCOME" ? "Receita" : "Despesa"}
-      </td>
-
-      <td className="px-2 py-3 align-middle text-sm text-secondary-text">
-        {transaction.dayOfMonth}
-      </td>
-
-      <td className="px-2 py-3 align-middle">
-        <div className="flex items-center gap-1.5">
-          {transaction.categoryColor ? (
-            <span
-              className="inline-flex h-2.5 w-2.5 shrink-0 rounded-full border border-black/10"
-              style={{ backgroundColor: transaction.categoryColor }}
-              aria-hidden="true"
-            />
-          ) : null}
-          <span className="truncate text-sm text-secondary-text">
-            {transaction.categoryName ?? "—"}
-          </span>
-        </div>
-      </td>
-
-      <td
-        className={`px-2 py-3 align-middle text-right text-sm font-semibold ${
-          transaction.type === "INCOME" ? "text-success" : "text-error"
-        }`}
-      >
-        {transaction.type === "INCOME" ? "+" : "-"}{" "}
-        {formatCurrency(transaction.amount)}
-      </td>
-
-      <td className="px-3 py-3 align-middle">
-        <div
-          className="flex items-center justify-end gap-1 whitespace-nowrap"
-          onClick={stopPropagation}
-        >
-          <IconActionButton
-            label="Editar lançamento planejado"
-            title="Editar lançamento planejado"
+      <td>
+        <div className="row-actions flex items-center justify-end gap-0.5">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Editar lançamento planejado"
+            title="Editar"
             onClick={() => onEdit(transaction)}
           >
-            <Edit className="h-4 w-4" aria-hidden="true" />
-          </IconActionButton>
+            <Edit className="h-4 w-4 stroke-[1.75]" aria-hidden="true" />
+          </Button>
 
           {transaction.active ? (
-            <IconActionButton
-              label="Desativar lançamento planejado"
-              title="Desativar"
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Desativar lançamento planejado"
+              title="Desativar (deixa de entrar nos próximos meses)"
               onClick={() => onDeactivate(transaction)}
             >
-              <Check className="h-4 w-4" aria-hidden="true" />
-            </IconActionButton>
+              <Pause className="h-4 w-4 stroke-[1.75]" aria-hidden="true" />
+            </Button>
           ) : (
-            <IconActionButton
-              label="Reativar lançamento planejado"
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Reativar lançamento planejado"
               title="Reativar"
               onClick={() => onReactivate(transaction)}
             >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-            </IconActionButton>
+              <Resume className="h-4 w-4 stroke-[1.75]" aria-hidden="true" />
+            </Button>
           )}
 
-          <IconActionButton
-            label="Excluir lançamento planejado"
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Excluir lançamento planejado"
             title="Excluir"
             onClick={() => onDelete(transaction)}
-            className="text-error"
+            className="hover:text-error"
           >
-            <Trash className="h-4 w-4" aria-hidden="true" />
-          </IconActionButton>
+            <Trash className="h-4 w-4 stroke-[1.75]" aria-hidden="true" />
+          </Button>
         </div>
       </td>
     </tr>
-  );
-}
-
-function IconActionButton({
-  label,
-  title,
-  onClick,
-  className = "",
-  children,
-}: {
-  label: string;
-  title: string;
-  onClick: () => void;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      className={`p-1.5 ${className}`}
-      aria-label={label}
-      title={title}
-      onClick={onClick}
-    >
-      {children}
-    </Button>
   );
 }

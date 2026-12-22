@@ -37,13 +37,21 @@ defmodule SolarisCore.Finance.Domain.BudgetMonth do
   end
 
   def add_transaction(%__MODULE__{} = budget_month, %Transaction{} = transaction) do
-    case check_duplicate_planned_transaction(budget_month, transaction) do
-      :ok ->
-        updated = %{budget_month | transactions: budget_month.transactions ++ [transaction]}
-        {:ok, updated}
+    with :ok <- validate_occurred_on_within_month(budget_month, transaction),
+         :ok <- check_duplicate_planned_transaction(budget_month, transaction) do
+      {:ok, %{budget_month | transactions: budget_month.transactions ++ [transaction]}}
+    end
+  end
 
-      error ->
-        error
+  def replace_transaction(
+        %__MODULE__{} = budget_month,
+        transaction_id,
+        %Transaction{} = updated_transaction
+      ) do
+    with :ok <- validate_occurred_on_within_month(budget_month, updated_transaction) do
+      update_transaction(budget_month, transaction_id, fn _existing ->
+        {:ok, updated_transaction}
+      end)
     end
   end
 
@@ -78,21 +86,10 @@ defmodule SolarisCore.Finance.Domain.BudgetMonth do
     end
   end
 
-  def unique_year_month?(%__MODULE__{reference_year: year, reference_month: month}, year, month),
-    do: true
-
-  def unique_year_month?(_, _, _), do: false
-
+  # Despesa pendente é a que ainda está prevista: pagas e ignoradas
+  # (skipped) não bloqueiam o fechamento do mês.
   def pending_expenses(%__MODULE__{transactions: transactions}) do
-    Enum.filter(transactions, fn
-      %Transaction{type: :expense, status: :paid} -> false
-      %Transaction{type: :expense} -> true
-      _ -> false
-    end)
-  end
-
-  def closed?(%__MODULE__{} = budget_month) do
-    pending_expenses(budget_month) == []
+    Enum.filter(transactions, &match?(%Transaction{type: :expense, status: :expected}, &1))
   end
 
   def close(%__MODULE__{status: :closed}), do: {:error, :invalid_status_transition}
@@ -105,34 +102,33 @@ defmodule SolarisCore.Finance.Domain.BudgetMonth do
     end
   end
 
-  def mark_pending_if_expired(%__MODULE__{status: status}, %Date{} = _today)
-      when status != :ongoing do
-    {:error, :invalid_status_transition}
-  end
+  @doc """
+  Recalcula o status do mês a partir da data de hoje e das despesas
+  pendentes:
 
-  def mark_pending_if_expired(%__MODULE__{} = budget_month, %Date{} = today) do
-    if Date.compare(today, budget_month.ends_on) == :gt do
-      {:ok, %{budget_month | status: :pending}}
-    else
-      {:ok, budget_month}
-    end
-  end
+  - mês já encerrado no calendário: `:closed` sem pendências, `:pending` com;
+  - mês corrente ou futuro: volta para `:ongoing` se estava `:pending`, ou se
+    estava `:closed` (fechado antecipadamente) e ganhou uma nova pendência.
+  """
+  def reconcile_status(%__MODULE__{} = budget_month, %Date{} = today) do
+    has_pending? = pending_expenses(budget_month) != []
 
-  def close_if_all_expenses_paid_on_month_end(
-        %__MODULE__{status: status},
-        %Date{} = _today
-      )
-      when status != :ongoing do
-    {:error, :invalid_status_transition}
-  end
+    status =
+      cond do
+        Date.compare(today, budget_month.ends_on) == :gt ->
+          if has_pending?, do: :pending, else: :closed
 
-  def close_if_all_expenses_paid_on_month_end(%__MODULE__{} = budget_month, %Date{} = today) do
-    if Date.compare(today, budget_month.ends_on) == :gt and
-         pending_expenses(budget_month) == [] do
-      {:ok, %{budget_month | status: :closed}}
-    else
-      {:ok, budget_month}
-    end
+        budget_month.status == :pending ->
+          :ongoing
+
+        budget_month.status == :closed and has_pending? ->
+          :ongoing
+
+        true ->
+          budget_month.status
+      end
+
+    %{budget_month | status: status}
   end
 
   defp update_transaction(
@@ -173,6 +169,18 @@ defmodule SolarisCore.Finance.Domain.BudgetMonth do
       do: {:error, :planned_transaction_already_materialized},
       else: :ok
   end
+
+  defp validate_occurred_on_within_month(%__MODULE__{} = budget_month, %Transaction{
+         occurred_on: %Date{} = occurred_on
+       }) do
+    if Date.compare(occurred_on, budget_month.starts_on) != :lt and
+         Date.compare(occurred_on, budget_month.ends_on) != :gt,
+       do: :ok,
+       else: {:error, :occurred_on_outside_budget_month}
+  end
+
+  defp validate_occurred_on_within_month(_budget_month, _transaction),
+    do: {:error, :occurred_on_required}
 
   defp validate_reference_year(year) when is_integer(year) and year > 0, do: :ok
   defp validate_reference_year(_), do: {:error, :invalid_reference_year}

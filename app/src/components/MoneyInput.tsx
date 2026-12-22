@@ -36,7 +36,7 @@ export default function MoneyInput({
         onChange(cents);
       }}
       className={[
-        "rounded-lg border border-primary-border bg-input-background px-3 py-2 text-sm text-primary-text focus:border-focus-border focus:outline-none",
+        "field",
         className,
       ].join(" ")}
     />

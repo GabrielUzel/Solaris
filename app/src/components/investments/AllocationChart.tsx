@@ -1,3 +1,4 @@
+import Panel from "../Panel";
 import {
   Cell,
   Legend,
@@ -56,7 +57,7 @@ export default function AllocationChart({ allocation, loading }: Props) {
                 const slice = allocation.find((s) => s.assetType === assetType);
 
                 return (
-                  <div className="min-w-45 rounded-xl border border-primary-border bg-card-background px-4 py-3 shadow-xl">
+                  <div className="min-w-45 rounded-lg border border-primary-border bg-card-background px-3 py-2.5 shadow-xl">
                     <div className="mb-2 flex items-center gap-2">
                       <span
                         className="h-2.5 w-2.5 shrink-0 rounded-full"
@@ -68,7 +69,7 @@ export default function AllocationChart({ allocation, loading }: Props) {
                       </span>
                     </div>
 
-                    <p className="text-base font-semibold tabular-nums text-primary-text">
+                    <p className="num text-sm font-semibold text-primary-text">
                       {formatCurrency(
                         typeof entry.value === "number" ? entry.value : null,
                       )}
@@ -131,13 +132,12 @@ export function ChartCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col rounded-2xl border border-primary-border bg-card-background p-5">
-      <h3 className="mb-3 text-sm font-semibold text-primary-text">{title}</h3>
+    <Panel title={title} className="h-full" bodyClassName="flex flex-1 flex-col">
       {loading ? (
-        <div className="h-65 animate-pulse rounded-lg bg-input-background" />
+        <div className="h-65 animate-pulse rounded-lg bg-hover-background" />
       ) : (
         children
       )}
-    </div>
+    </Panel>
   );
 }

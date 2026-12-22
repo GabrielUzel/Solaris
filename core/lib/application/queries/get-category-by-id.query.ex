@@ -1,14 +1,7 @@
 defmodule SolarisCore.Application.Queries.GetCategoryById do
-  import Ecto.Query
+  alias SolarisCore.Finance.Domain.Category
+  alias SolarisCore.Infrastructure.Repositories.CategoryRepo
 
-  alias SolarisCore.Repo
-  alias SolarisCore.Infrastructure.Schemas.CategorySchema
-
-  @spec execute(String.t()) :: {:ok, map()} | {:error, :not_found}
-  def execute(id) do
-    case Repo.one(from(c in CategorySchema, where: c.id == ^id)) do
-      nil -> {:error, :not_found}
-      category -> {:ok, category}
-    end
-  end
+  @spec execute(String.t()) :: {:ok, Category.t()} | {:error, :not_found}
+  def execute(id), do: CategoryRepo.get(id)
 end

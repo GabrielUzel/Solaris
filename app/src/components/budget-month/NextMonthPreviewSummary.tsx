@@ -6,30 +6,41 @@ type Props = {
 };
 
 export default function NextMonthPreviewSummary({ summary }: Props) {
+  const balanceTone =
+    summary.projectedBalance > 0
+      ? "text-success"
+      : summary.projectedBalance < 0
+        ? "text-error"
+        : "text-primary-text";
+
   return (
-    <div className="flex flex-wrap gap-x-6 gap-y-2">
-      <div className="flex flex-col gap-0.5">
-        <span className="text-xs text-secondary-text">Receitas previstas</span>
-        <span className="text-sm font-semibold tabular-nums text-success">
-          {formatCurrency(summary.incomeExpected)}
-        </span>
-      </div>
-      <div className="flex flex-col gap-0.5">
-        <span className="text-xs text-secondary-text">Despesas previstas</span>
-        <span className="text-sm font-semibold tabular-nums text-error">
-          {formatCurrency(summary.expenseExpected)}
-        </span>
-      </div>
-      <div className="flex flex-col gap-0.5">
-        <span className="text-xs text-secondary-text">Saldo projetado</span>
-        <span
-          className={`text-sm font-semibold tabular-nums ${
-            summary.projectedBalance >= 0 ? "text-success" : "text-error"
-          }`}
-        >
-          {formatCurrency(summary.projectedBalance)}
-        </span>
-      </div>
+    <dl className="grid grid-cols-3 divide-x divide-primary-border border-b border-primary-border">
+      <Item label="Receitas" value={formatCurrency(summary.incomeExpected)} />
+      <Item label="Despesas" value={formatCurrency(summary.expenseExpected)} />
+      <Item
+        label="Saldo projetado"
+        value={formatCurrency(summary.projectedBalance)}
+        valueClassName={balanceTone}
+      />
+    </dl>
+  );
+}
+
+function Item({
+  label,
+  value,
+  valueClassName = "text-primary-text",
+}: {
+  label: string;
+  value: string;
+  valueClassName?: string;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5 px-4 py-3">
+      <dt className="truncate text-xs text-secondary-text">{label}</dt>
+      <dd className={`num truncate text-sm font-semibold ${valueClassName}`}>
+        {value}
+      </dd>
     </div>
   );
 }

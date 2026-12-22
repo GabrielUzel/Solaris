@@ -147,7 +147,7 @@ export default function CreateInvestmentModal({ open, onClose }: Props) {
                   setDropdownOpen(true);
                 }}
                 onFocus={() => setDropdownOpen(true)}
-                className="w-full rounded-lg border border-primary-border bg-input-background px-3 py-2 text-sm text-primary-text focus:border-focus-border focus:outline-none"
+                className="field w-full"
               />
 
               {dropdownOpen && hasSearchTerm && (

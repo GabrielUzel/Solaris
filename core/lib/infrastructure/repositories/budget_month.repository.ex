@@ -235,4 +235,41 @@ defmodule SolarisCore.Infrastructure.Repositories.BudgetMonthRepo do
 
   defp ok_or_error(nil), do: {:error, :not_found}
   defp ok_or_error(value), do: {:ok, value}
+
+  def exists?(id) do
+    BudgetMonthSchema
+    |> where([bm], bm.id == ^id)
+    |> Repo.exists?()
+  end
+
+  @doc "Primeira referência {ano, mês} existente, ou nil."
+  def first_reference do
+    BudgetMonthSchema
+    |> order_by([bm], asc: bm.reference_year, asc: bm.reference_month)
+    |> limit(1)
+    |> select([bm], {bm.reference_year, bm.reference_month})
+    |> Repo.one()
+  end
+
+  @doc "Última referência {ano, mês} existente, ou nil."
+  def last_reference do
+    BudgetMonthSchema
+    |> order_by([bm], desc: bm.reference_year, desc: bm.reference_month)
+    |> limit(1)
+    |> select([bm], {bm.reference_year, bm.reference_month})
+    |> Repo.one()
+  end
+
+  @doc "Meses fechados de um ano (sem lançamentos), em ordem de mês."
+  def list_closed_by_year(year) do
+    BudgetMonthSchema
+    |> where([bm], bm.status == :closed and bm.reference_year == ^year)
+    |> order_by([bm], asc: bm.reference_month)
+    |> select([bm], %{
+      id: bm.id,
+      reference_year: bm.reference_year,
+      reference_month: bm.reference_month
+    })
+    |> Repo.all()
+  end
 end

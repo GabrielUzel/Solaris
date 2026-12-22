@@ -19,9 +19,10 @@ export default function DeleteManualTransactionModal({
   if (!open || !transaction) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+    <div data-overlay className="fixed inset-0 z-50 flex items-center justify-center px-4">
       <button
-        className="absolute inset-0 animate-overlay-fade bg-black/50"
+        data-overlay-close
+        className="absolute inset-0 animate-overlay-fade bg-[var(--overlay-backdrop)]"
         aria-label="Fechar confirmação"
         onClick={onClose}
       />
@@ -29,7 +30,7 @@ export default function DeleteManualTransactionModal({
       <div className="relative z-10 w-full max-w-md animate-modal-pop rounded-2xl border border-primary-border bg-card-background shadow-2xl">
         <div className="flex flex-col gap-4 p-6">
           <div>
-            <h2 className="text-lg font-semibold text-primary-text">
+            <h2 className="text-base font-semibold text-primary-text">
               Excluir lançamento
             </h2>
             <p className="mt-2 text-sm text-secondary-text">

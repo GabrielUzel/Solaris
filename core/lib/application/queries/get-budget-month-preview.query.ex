@@ -1,46 +1,21 @@
 defmodule SolarisCore.Application.Queries.GetBudgetMonthPreview do
-  import Ecto.Query
-
-  alias SolarisCore.Repo
+  alias SolarisCore.Finance.Domain.PlannedTransaction
   alias SolarisCore.Infrastructure.Repositories.BudgetMonthRepo
-  alias SolarisCore.Infrastructure.Schemas.CategorySchema
-  alias SolarisCore.Infrastructure.Schemas.PlannedTransactionSchema
+  alias SolarisCore.Infrastructure.Repositories.PlannedTransactionRepo
 
   @spec execute(integer(), integer()) :: {:ok, map()}
   def execute(year, month) do
     month_date = Date.new!(year, month, 1)
 
-    rows =
-      from(pt in PlannedTransactionSchema,
-        left_join: c in CategorySchema,
-        on: c.id == pt.category_id,
-        where: pt.active == true,
-        where: pt.starts_on <= ^month_date,
-        order_by: [asc: pt.day_of_month, asc: pt.description],
-        select: %{
-          id: pt.id,
-          description: pt.description,
-          amount: pt.amount,
-          type: pt.type,
-          payment_method: pt.payment_method,
-          day_of_month: pt.day_of_month,
-          category_name: c.name,
-          category_color: c.color
-        }
-      )
-      |> Repo.all()
+    # Mesma regra usada na inicialização do mês (PlannedTransaction.applies_to_month?).
+    transactions =
+      PlannedTransactionRepo.list_active_with_category()
+      |> Enum.filter(&PlannedTransaction.started_by_month?(&1.starts_on, month_date))
+      |> Enum.sort_by(&{&1.day_of_month, &1.description})
+      |> Enum.map(&build_transaction(&1, month_date))
 
-    transactions = Enum.map(rows, &build_transaction(&1, year, month))
-
-    income_expected =
-      transactions
-      |> Enum.filter(&(&1.type == :income))
-      |> Enum.reduce(0, &(&1.amount + &2))
-
-    expense_expected =
-      transactions
-      |> Enum.filter(&(&1.type == :expense))
-      |> Enum.reduce(0, &(&1.amount + &2))
+    income_expected = sum_by_type(transactions, :income)
+    expense_expected = sum_by_type(transactions, :expense)
 
     {:ok,
      %{
@@ -57,8 +32,14 @@ defmodule SolarisCore.Application.Queries.GetBudgetMonthPreview do
      }}
   end
 
-  defp build_transaction(row, year, month) do
-    day = min(row.day_of_month, Date.days_in_month(Date.new!(year, month, 1)))
+  defp sum_by_type(transactions, type) do
+    transactions
+    |> Enum.filter(&(&1.type == type))
+    |> Enum.reduce(0, &(&1.amount + &2))
+  end
+
+  defp build_transaction(row, %Date{} = month_date) do
+    day = min(row.day_of_month, Date.days_in_month(month_date))
 
     %{
       id: row.id,
@@ -68,7 +49,7 @@ defmodule SolarisCore.Application.Queries.GetBudgetMonthPreview do
       type: row.type,
       payment_method: row.payment_method,
       day_of_month: row.day_of_month,
-      occurred_on: Date.new!(year, month, day),
+      occurred_on: Date.new!(month_date.year, month_date.month, day),
       category_name: row.category_name,
       category_color: row.category_color
     }

@@ -1,4 +1,5 @@
 defmodule SolarisCore.Application.Queries.GetNextUnopenedBudgetMonthReference do
+  alias SolarisCore.Infrastructure.Clock
   alias SolarisCore.Infrastructure.Repositories.BudgetMonthRepo
 
   # Limite de segurança para evitar busca indefinida de meses à frente.
@@ -6,7 +7,7 @@ defmodule SolarisCore.Application.Queries.GetNextUnopenedBudgetMonthReference do
 
   @spec execute() :: {:ok, %{year: integer(), month: integer()} | nil}
   def execute do
-    today = Date.utc_today()
+    today = Clock.today()
     find_next_unopened(today.year, today.month, 1)
   end
 

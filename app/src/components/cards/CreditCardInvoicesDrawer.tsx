@@ -42,9 +42,10 @@ export default function CreditCardInvoicesDrawer({
   const isEmpty = !currentInvoice && futureInvoices.length === 0;
 
   return (
-    <div className="fixed inset-0 z-50">
+    <div data-overlay className="fixed inset-0 z-50">
       <button
-        className="absolute inset-0 animate-overlay-fade bg-black/50"
+        data-overlay-close
+        className="absolute inset-0 animate-overlay-fade bg-[var(--overlay-backdrop)]"
         aria-label="Fechar modal"
         onClick={onClose}
       />

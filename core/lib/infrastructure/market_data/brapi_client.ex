@@ -53,6 +53,30 @@ defmodule SolarisCore.Infrastructure.MarketData.BrapiClient do
     end
   end
 
+  @doc """
+  Série histórica do indexador de renda fixa do ativo. `:SELIC` usa a Selic
+  over (taxa diária efetiva), não a Selic meta (anualizada, definida pelo
+  COPOM).
+  """
+  @spec fetch_indexer_series(:CDI | :SELIC | :IPCA, Date.t(), Date.t()) ::
+          {:ok, [indicator_point()]} | {:error, term()}
+  def fetch_indexer_series(indexer, start_date, end_date) do
+    indexer
+    |> indicator_name()
+    |> fetch_macro_indicator(start_date, end_date)
+  end
+
+  @spec fetch_latest_indexer_value(:CDI | :SELIC | :IPCA) :: {:ok, Decimal.t()} | {:error, term()}
+  def fetch_latest_indexer_value(indexer) do
+    indexer
+    |> indicator_name()
+    |> fetch_latest_macro_indicator()
+  end
+
+  defp indicator_name(:CDI), do: "cdi"
+  defp indicator_name(:SELIC), do: "selicovernight"
+  defp indicator_name(:IPCA), do: "ipca"
+
   @spec fetch_latest_macro_indicator(String.t()) ::
           {:ok, Decimal.t()} | {:error, term()}
   def fetch_latest_macro_indicator(indicator) do

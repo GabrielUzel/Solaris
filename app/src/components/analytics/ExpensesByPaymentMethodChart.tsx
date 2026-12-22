@@ -31,13 +31,9 @@ export default function ExpensesByPaymentMethodChart({ data, loading }: Props) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <h3 className="mb-3 text-sm font-semibold text-primary-text">
-        Gastos por método de pagamento
-      </h3>
-
       <div className="flex flex-1 flex-col justify-center">
         {loading ? (
-          <div className="h-65 animate-pulse rounded-lg bg-input-background" />
+          <div className="h-65 animate-pulse rounded-lg bg-hover-background" />
         ) : data.length === 0 ? (
           <AnalyticsEmptyState message="Sem despesas registradas neste período." />
         ) : (
@@ -71,7 +67,7 @@ export default function ExpensesByPaymentMethodChart({ data, loading }: Props) {
                     const slice = data.find((s) => s.paymentMethod === method);
 
                     return (
-                      <div className="min-w-45 rounded-xl border border-primary-border bg-card-background px-4 py-3 shadow-xl">
+                      <div className="min-w-45 rounded-lg border border-primary-border bg-card-background px-3 py-2.5 shadow-xl">
                         <div className="mb-2 flex items-center gap-2">
                           <span
                             aria-hidden="true"
@@ -87,7 +83,7 @@ export default function ExpensesByPaymentMethodChart({ data, loading }: Props) {
                           </span>
                         </div>
 
-                        <p className="text-base font-semibold tabular-nums text-primary-text">
+                        <p className="num text-sm font-semibold text-primary-text">
                           {formatCurrency(
                             typeof entry.value === "number" ? entry.value : null,
                           )}

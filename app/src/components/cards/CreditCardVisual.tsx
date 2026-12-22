@@ -22,11 +22,11 @@ export default function CreditCardVisual({
   return (
     <div
       className={[
-        "flex flex-col gap-4 rounded-2xl p-4 text-white",
+        "flex flex-col gap-4 rounded-xl p-4 text-white",
         className,
       ].join(" ")}
       style={{
-        backgroundImage: `linear-gradient(135deg, ${bankInfo.primaryColor}, ${bankInfo.primaryColor}CC)`,
+        backgroundColor: bankInfo.primaryColor,
       }}
     >
       <div className="flex items-start justify-between gap-3">

@@ -43,6 +43,7 @@ defmodule SolarisCoreWeb.Api.Types.InvestmentTypes do
     field(:amount_invested_cents, non_null(:integer))
     field(:quantity, :float)
     field(:transaction_date, non_null(:date))
+    field(:fees_cents, :integer)
   end
 
   input_object :add_reinvestment_input do
@@ -50,6 +51,15 @@ defmodule SolarisCoreWeb.Api.Types.InvestmentTypes do
     field(:amount_invested_cents, non_null(:integer))
     field(:quantity, :float)
     field(:transaction_date, non_null(:date))
+    field(:fees_cents, :integer)
+  end
+
+  input_object :register_redemption_input do
+    field(:investment_id, non_null(:id))
+    field(:amount_cents, non_null(:integer))
+    field(:transaction_date, non_null(:date))
+    field(:fees_cents, :integer)
+    field(:full_redemption, :boolean)
   end
 
   input_object :register_sale_input do
@@ -58,5 +68,6 @@ defmodule SolarisCoreWeb.Api.Types.InvestmentTypes do
     field(:unit_price_cents, non_null(:integer))
     field(:transaction_date, non_null(:date))
     field(:sale_type, non_null(:sale_type))
+    field(:fees_cents, :integer)
   end
 end

@@ -60,9 +60,10 @@ export default function InvestmentDrawer({ investmentId, onClose }: Props) {
     investment && investment.id === investmentId ? investment : null;
 
   return (
-    <div className="fixed inset-0 z-50">
+    <div data-overlay className="fixed inset-0 z-50">
       <button
-        className="absolute inset-0 animate-overlay-fade bg-black/50"
+        data-overlay-close
+        className="absolute inset-0 animate-overlay-fade bg-[var(--overlay-backdrop)]"
         aria-label="Fechar detalhes"
         onClick={onClose}
       />
@@ -163,14 +164,14 @@ function DrawerHeader({
     <div className="flex items-start justify-between gap-4">
       <div>
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-lg font-semibold text-primary-text">
+          <h2 className="text-base font-semibold text-primary-text">
             {investment.asset.ticker}
           </h2>
-          <span className="inline-flex items-center rounded-full bg-badge-background px-2 py-0.5 text-[11px] font-medium text-primary">
+          <span className="inline-flex items-center rounded border border-primary-border px-1.5 text-[11px] leading-[18px] font-medium text-secondary-text">
             {assetTypeLabels[investment.asset.assetType]}
           </span>
           {investment.status === "closed" && (
-            <span className="inline-flex items-center rounded-full bg-secondary-text/10 px-2 py-0.5 text-[11px] font-medium text-secondary-text">
+            <span className="inline-flex items-center rounded border border-primary-border px-1.5 text-[11px] leading-[18px] font-medium text-tertiary-text">
               Encerrado
             </span>
           )}
@@ -260,12 +261,12 @@ function SummaryItem({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-primary-border bg-input-background/40 px-3 py-2">
+    <div className="rounded-lg border border-primary-border bg-secondary-background px-3 py-2">
       <p className="text-[11px] text-secondary-text">{label}</p>
       {recalculating ? (
-        <div className="mt-1 h-5 w-20 animate-pulse rounded bg-input-background" />
+        <div className="mt-1 h-5 w-20 animate-pulse rounded bg-hover-background" />
       ) : (
-        <p className="mt-0.5 text-sm font-semibold text-primary-text">
+        <p className="num mt-0.5 text-sm font-semibold text-primary-text">
           {children}
         </p>
       )}
@@ -362,7 +363,7 @@ function ValueHistoryChart({
       </div>
 
       {loading && data.length === 0 ? (
-        <div className="h-56 animate-pulse rounded-lg bg-input-background" />
+        <div className="h-56 animate-pulse rounded-lg bg-hover-background" />
       ) : error && data.length === 0 ? (
         <BlockError
           message={
@@ -378,20 +379,19 @@ function ValueHistoryChart({
         <ResponsiveContainer width="100%" height={220}>
           <LineChart data={data} margin={{ left: 8, right: 8 }}>
             <CartesianGrid
-              stroke="var(--color-primary-border)"
-              strokeDasharray="3 3"
+              stroke="var(--color-chart-grid)"
               vertical={false}
             />
             <XAxis
               dataKey="date"
               tickLine={false}
               axisLine={false}
-              fontSize={11}
+              tick={{ fill: "var(--tertiary-text)", fontSize: 11 }}
             />
             <YAxis
               tickLine={false}
               axisLine={false}
-              fontSize={11}
+              tick={{ fill: "var(--tertiary-text)", fontSize: 11 }}
               width={48}
               domain={["auto", "auto"]}
               tickFormatter={formatCompact}
@@ -407,7 +407,7 @@ function ValueHistoryChart({
                 const value = payload[0]?.value;
 
                 return (
-                  <div className="min-w-45 rounded-xl border border-primary-border bg-card-background px-4 py-3 shadow-xl">
+                  <div className="min-w-45 rounded-lg border border-primary-border bg-card-background px-3 py-2.5 shadow-xl">
                     <p className="mb-1 text-xs font-medium text-secondary-text">
                       {label}
                     </p>
@@ -465,7 +465,7 @@ function IncomeHistoryChart({
       </h3>
 
       {loading && data.length === 0 ? (
-        <div className="h-48 animate-pulse rounded-lg bg-input-background" />
+        <div className="h-48 animate-pulse rounded-lg bg-hover-background" />
       ) : error && data.length === 0 ? (
         <BlockError
           message="Não foi possível carregar os proventos."
@@ -482,12 +482,12 @@ function IncomeHistoryChart({
               dataKey="period"
               tickLine={false}
               axisLine={false}
-              fontSize={11}
+              tick={{ fill: "var(--tertiary-text)", fontSize: 11 }}
             />
             <YAxis
               tickLine={false}
               axisLine={false}
-              fontSize={11}
+              tick={{ fill: "var(--tertiary-text)", fontSize: 11 }}
               width={48}
               tickFormatter={formatCompact}
             />
@@ -502,7 +502,7 @@ function IncomeHistoryChart({
                 const value = payload[0]?.value;
 
                 return (
-                  <div className="min-w-45 rounded-xl border border-primary-border bg-card-background px-4 py-3 shadow-xl">
+                  <div className="min-w-45 rounded-lg border border-primary-border bg-card-background px-3 py-2.5 shadow-xl">
                     <p className="mb-1 text-xs font-medium text-secondary-text">
                       {label}
                     </p>
@@ -546,7 +546,7 @@ function TransactionsTable({ investment }: { investment: Investment }) {
         <div className="overflow-hidden rounded-xl border border-primary-border">
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-primary-border bg-input-background/40 text-left text-secondary-text">
+              <tr className="border-b border-primary-border text-left text-tertiary-text">
                 <th className="px-3 py-2 font-medium">Data</th>
                 <th className="px-3 py-2 font-medium">Tipo</th>
                 <th className="px-3 py-2 text-right font-medium">Qtd.</th>
@@ -594,17 +594,17 @@ function TransactionsTable({ investment }: { investment: Investment }) {
 function DrawerSkeleton() {
   return (
     <div className="flex flex-col gap-4 px-6 py-5">
-      <div className="h-7 w-40 animate-pulse rounded bg-input-background" />
+      <div className="h-7 w-40 animate-pulse rounded bg-hover-background" />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {[0, 1, 2, 3, 4, 5].map((item) => (
           <div
             key={item}
-            className="h-14 animate-pulse rounded-xl bg-input-background"
+            className="h-14 animate-pulse rounded-xl bg-hover-background"
           />
         ))}
       </div>
-      <div className="h-56 animate-pulse rounded-lg bg-input-background" />
-      <div className="h-40 animate-pulse rounded-lg bg-input-background" />
+      <div className="h-56 animate-pulse rounded-lg bg-hover-background" />
+      <div className="h-40 animate-pulse rounded-lg bg-hover-background" />
     </div>
   );
 }

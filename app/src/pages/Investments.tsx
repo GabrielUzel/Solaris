@@ -1,5 +1,8 @@
 import { useState } from "react";
 import Button from "../components/Button";
+import PageHeader from "../components/PageHeader";
+import Panel from "../components/Panel";
+import Plus from "../assets/icons/plus.svg?react";
 import AllocationChart from "../components/investments/AllocationChart";
 import AssetsTable from "../components/investments/AssetsTable";
 import AssetTypeFilterTabs from "../components/investments/AssetTypeFilterTabs";
@@ -48,16 +51,28 @@ export default function Investments() {
     summary.totalInvestedCents === 0 &&
     summary.allocationByType.length === 0;
 
+  const openCount = investments.filter((i) => i.status !== "closed").length;
+
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-xl font-semibold text-primary-text">
-          Investimentos
-        </h1>
-        <Button type="button" onClick={() => setIsCreateModalOpen(true)}>
-          Novo investimento
-        </Button>
-      </div>
+    <>
+      <PageHeader
+        title="Investimentos"
+        meta={
+          summary && !portfolioEmpty ? (
+            <span>
+              {openCount}{" "}
+              {openCount === 1 ? "posição aberta" : "posições abertas"}
+              {selectedAssetType ? " no filtro" : ""}
+            </span>
+          ) : null
+        }
+        actions={
+          <Button type="button" onClick={() => setIsCreateModalOpen(true)}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Novo investimento
+          </Button>
+        }
+      />
 
       <PortfolioSummaryHeader
         summary={summary}
@@ -79,12 +94,27 @@ export default function Investments() {
         </>
       ) : (
         <>
-          <AssetTypeFilterTabs
-            value={selectedAssetType}
-            onChange={setSelectedAssetType}
-          />
+          <Panel
+            flush
+            title="Posições"
+            description={String(investments.length)}
+            actions={
+              <AssetTypeFilterTabs
+                value={selectedAssetType}
+                onChange={setSelectedAssetType}
+              />
+            }
+          >
+            <InvestmentsTable
+              investments={investments}
+              loading={investmentsQuery.loading}
+              error={investmentsQuery.error}
+              onRetry={() => investmentsQuery.refetch()}
+              onSelect={setSelectedInvestmentId}
+            />
+          </Panel>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <AllocationChart
               allocation={allocation}
               loading={summaryQuery.loading && !summary}
@@ -94,14 +124,6 @@ export default function Investments() {
               loading={summaryQuery.loading && !summary}
             />
           </div>
-
-          <InvestmentsTable
-            investments={investments}
-            loading={investmentsQuery.loading}
-            error={investmentsQuery.error}
-            onRetry={() => investmentsQuery.refetch()}
-            onSelect={setSelectedInvestmentId}
-          />
 
           <AssetsTable
             assetType={selectedAssetType}
@@ -124,6 +146,6 @@ export default function Investments() {
         open={isAssetModalOpen}
         onClose={() => setIsAssetModalOpen(false)}
       />
-    </div>
+    </>
   );
 }

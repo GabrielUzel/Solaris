@@ -7,10 +7,10 @@ type Props = {
 
 export default function EmptyPortfolioState({ onCreateClick }: Props) {
   return (
-    <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-primary-border bg-card-background px-6 py-16 text-center">
-      <InvestmentIcon className="h-10 w-10 text-secondary-text" aria-hidden="true" />
+    <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-strong-border px-6 py-14 text-center">
+      <InvestmentIcon className="h-8 w-8 stroke-[1.5] text-tertiary-text" aria-hidden="true" />
       <div>
-        <h2 className="text-base font-semibold text-primary-text">
+        <h2 className="text-sm font-semibold text-primary-text">
           Nenhum investimento ainda
         </h2>
         <p className="mt-1 text-sm text-secondary-text">

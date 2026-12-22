@@ -1,4 +1,22 @@
 defmodule SolarisCore.Finance.Domain.InvestmentRules do
+  @moduledoc """
+  Regras de posição de um investimento.
+
+  O custo da posição segue o método do custo médio (padrão da Receita
+  Federal):
+
+  - entradas (compra/reinvestimento) somam `amount_invested_cents + fees_cents`
+    ao custo e a quantidade à posição;
+  - vendas com quantidade removem `quantidade * custo_médio` do custo; o custo
+    médio não muda. Ao zerar a posição, custo e quantidade voltam a zero, e
+    uma recompra posterior começa um novo custo médio;
+  - resgates sem quantidade (renda fixa) removem do custo o
+    `cost_basis_cents` gravado no resgate, calculado proporcionalmente ao
+    valor de mercado na data (ver `redemption_cost_basis_cents/3`). Resgates
+    antigos, sem esse valor, abatem o principal primeiro (no máximo o valor
+    resgatado).
+  """
+
   alias SolarisCore.Finance.Domain.InvestmentTransaction
 
   @entry_types InvestmentTransaction.entry_types()
@@ -6,24 +24,10 @@ defmodule SolarisCore.Finance.Domain.InvestmentRules do
 
   @spec average_price_cents([InvestmentTransaction.t()]) :: integer()
   def average_price_cents(transactions) do
-    {weighted_sum, total_quantity} =
-      transactions
-      |> Enum.filter(&InvestmentTransaction.entry?/1)
-      |> Enum.filter(&(not is_nil(&1.quantity) and not is_nil(&1.unit_price_cents)))
-      |> Enum.reduce({Decimal.new(0), Decimal.new(0)}, fn transaction, {sum, quantity} ->
-        price = Decimal.new(transaction.unit_price_cents)
+    %{invested: invested, quantity: quantity} = cost_basis(transactions)
 
-        {
-          Decimal.add(sum, Decimal.mult(transaction.quantity, price)),
-          Decimal.add(quantity, transaction.quantity)
-        }
-      end)
-
-    if Decimal.compare(total_quantity, 0) == :gt do
-      weighted_sum
-      |> Decimal.div(total_quantity)
-      |> Decimal.round(0, :half_up)
-      |> Decimal.to_integer()
+    if Decimal.compare(quantity, 0) == :gt do
+      invested |> Decimal.div(quantity) |> round_cents()
     else
       0
     end
@@ -47,14 +51,48 @@ defmodule SolarisCore.Finance.Domain.InvestmentRules do
 
   @spec total_invested_cents([InvestmentTransaction.t()]) :: integer()
   def total_invested_cents(transactions) do
-    {invested, _quantity, _average_cost} =
-      transactions
-      |> sort_chronologically()
-      |> Enum.reduce({Decimal.new(0), Decimal.new(0), Decimal.new(0)}, &apply_transaction/2)
+    transactions
+    |> cost_basis()
+    |> Map.fetch!(:invested)
+    |> round_cents()
+  end
 
-    invested
-    |> Decimal.round(0, :half_up)
-    |> Decimal.to_integer()
+  @doc """
+  Fluxo de caixa do investidor para a transação, em centavos de BRL:
+  aportes são negativos (valor + taxas) e saídas positivas (valor bruto -
+  taxas).
+  """
+  @spec cash_flow(InvestmentTransaction.t()) :: {Date.t(), integer()}
+  def cash_flow(%InvestmentTransaction{} = transaction) do
+    fees = transaction.fees_cents || 0
+
+    amount =
+      if InvestmentTransaction.entry?(transaction),
+        do: -(transaction.amount_invested_cents + fees),
+        else: transaction.amount_invested_cents - fees
+
+    {transaction.transaction_date, amount}
+  end
+
+  @doc """
+  Custo baixado por um resgate parcial de renda fixa: a fração resgatada do
+  valor de mercado na data (`valor_resgatado / valor_de_mercado`, limitada a
+  100%) aplicada ao custo da posição. Sem valor de mercado positivo, baixa o
+  custo inteiro.
+  """
+  @spec redemption_cost_basis_cents(integer(), integer(), integer()) :: integer()
+  def redemption_cost_basis_cents(invested_cents, redeemed_cents, market_value_cents)
+      when is_integer(invested_cents) and is_integer(redeemed_cents) and
+             is_integer(market_value_cents) do
+    if market_value_cents <= 0 or redeemed_cents >= market_value_cents do
+      invested_cents
+    else
+      invested_cents
+      |> Decimal.new()
+      |> Decimal.mult(Decimal.new(redeemed_cents))
+      |> Decimal.div(Decimal.new(market_value_cents))
+      |> round_cents()
+    end
   end
 
   @spec validate_sale_quantity(available :: Decimal.t(), requested :: Decimal.t()) ::
@@ -73,8 +111,13 @@ defmodule SolarisCore.Finance.Domain.InvestmentRules do
     amount_brl_cents
     |> Decimal.new()
     |> Decimal.div(exchange_rate)
-    |> Decimal.round(0, :half_up)
-    |> Decimal.to_integer()
+    |> round_cents()
+  end
+
+  defp cost_basis(transactions) do
+    transactions
+    |> sort_chronologically()
+    |> Enum.reduce(%{invested: Decimal.new(0), quantity: Decimal.new(0)}, &apply_transaction/2)
   end
 
   defp sort_chronologically(transactions) do
@@ -83,31 +126,43 @@ defmodule SolarisCore.Finance.Domain.InvestmentRules do
     end)
   end
 
-  defp apply_transaction(%InvestmentTransaction{} = transaction, {invested, quantity, avg_cost}) do
+  defp apply_transaction(%InvestmentTransaction{} = transaction, position) do
     cond do
       InvestmentTransaction.entry?(transaction) ->
-        new_invested = Decimal.add(invested, Decimal.new(transaction.amount_invested_cents))
-        new_quantity = Decimal.add(quantity, transaction.quantity || Decimal.new(0))
+        cost = transaction.amount_invested_cents + (transaction.fees_cents || 0)
 
-        new_avg_cost =
-          if Decimal.compare(new_quantity, 0) == :gt,
-            do: Decimal.div(new_invested, new_quantity),
-            else: Decimal.new(0)
-
-        {new_invested, new_quantity, new_avg_cost}
-
-      InvestmentTransaction.exit?(transaction) and not is_nil(transaction.quantity) ->
-        cost_removed = Decimal.mult(transaction.quantity, avg_cost)
-
-        {
-          Decimal.sub(invested, cost_removed),
-          Decimal.sub(quantity, transaction.quantity),
-          avg_cost
+        %{
+          invested: Decimal.add(position.invested, Decimal.new(cost)),
+          quantity: Decimal.add(position.quantity, transaction.quantity || Decimal.new(0))
         }
 
-      InvestmentTransaction.exit?(transaction) ->
-        {Decimal.sub(invested, Decimal.new(transaction.amount_invested_cents)), quantity,
-         avg_cost}
+      not is_nil(transaction.quantity) ->
+        remove_quantity(position, transaction.quantity)
+
+      true ->
+        removed = Decimal.new(transaction.cost_basis_cents || transaction.amount_invested_cents)
+        %{position | invested: Decimal.max(Decimal.sub(position.invested, removed), 0)}
     end
+  end
+
+  defp remove_quantity(%{invested: invested, quantity: quantity}, sold_quantity) do
+    remaining = Decimal.sub(quantity, sold_quantity)
+
+    if Decimal.compare(remaining, 0) == :gt do
+      average_cost = Decimal.div(invested, quantity)
+
+      %{
+        invested: Decimal.sub(invested, Decimal.mult(sold_quantity, average_cost)),
+        quantity: remaining
+      }
+    else
+      %{invested: Decimal.new(0), quantity: Decimal.new(0)}
+    end
+  end
+
+  defp round_cents(%Decimal{} = value) do
+    value
+    |> Decimal.round(0, :half_up)
+    |> Decimal.to_integer()
   end
 end

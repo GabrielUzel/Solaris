@@ -6,7 +6,7 @@ export default function AnalyticsEmptyState({
   message = "Nenhum dado financeiro no período selecionado.",
 }: Props) {
   return (
-    <div className="flex items-center justify-center rounded-lg bg-secondary-background px-4 py-6 text-center text-sm text-secondary-text">
+    <div className="flex min-h-40 items-center justify-center px-4 py-6 text-center text-sm text-tertiary-text">
       {message}
     </div>
   );

@@ -1,17 +1,14 @@
 defmodule SolarisCore.Application.Queries.ListCreditCards do
-  import Ecto.Query
-
-  alias SolarisCore.Repo
   alias SolarisCore.Finance.Domain.CreditCard.Invoice
+  alias SolarisCore.Infrastructure.Clock
   alias SolarisCore.Infrastructure.Repositories.CreditCardRepo
-  alias SolarisCore.Infrastructure.Schemas.CategorySchema
-  alias SolarisCore.Infrastructure.Schemas.TransactionSchema
+  alias SolarisCore.Infrastructure.Repositories.TransactionRepo
 
   @spec execute() :: {:ok, [map()]}
   def execute do
     cards = CreditCardRepo.list_all()
-    rows_by_card = rows_by_card_id(list_credit_card_rows())
-    today = Date.utc_today()
+    rows_by_card = rows_by_card_id(TransactionRepo.list_credit_card_rows())
+    today = Clock.today()
 
     credit_cards =
       Enum.map(cards, fn card ->
@@ -34,32 +31,4 @@ defmodule SolarisCore.Application.Queries.ListCreditCards do
   end
 
   defp rows_by_card_id(rows), do: Enum.group_by(rows, & &1.credit_card_id)
-
-  defp list_credit_card_rows do
-    from(t in TransactionSchema,
-      left_join: c in CategorySchema,
-      on: c.id == t.category_id,
-      where:
-        t.payment_method == :credit_card and t.type == :expense and t.status != :skipped and
-          not is_nil(t.credit_card_id),
-      select: %{
-        id: t.id,
-        budget_month_id: t.budget_month_id,
-        credit_card_id: t.credit_card_id,
-        description: t.description,
-        category_id: t.category_id,
-        category_name: c.name,
-        category_color: c.color,
-        expected_amount: t.expected_amount,
-        actual_amount: t.actual_amount,
-        status: t.status,
-        occurred_on: t.occurred_on,
-        installment_number: t.installment_number,
-        installments_total: t.installments_total,
-        installment_group_id: t.installment_group_id,
-        notes: t.notes
-      }
-    )
-    |> Repo.all()
-  end
 end

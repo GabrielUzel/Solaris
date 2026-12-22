@@ -1,4 +1,5 @@
 defmodule SolarisCore.Application.Commands.CreateCreditCardPurchase do
+  alias SolarisCore.Application.Commands.RefreshBudgetMonthStatus
   alias SolarisCore.Finance.Domain.BudgetMonth.Transaction
   alias SolarisCore.Finance.Domain.CategoryCompatibilityPolicy
   alias SolarisCore.Infrastructure.Repositories.BudgetMonthRepo
@@ -16,8 +17,14 @@ defmodule SolarisCore.Application.Commands.CreateCreditCardPurchase do
          {:ok, installments_total} <- resolve_installments_total(attrs[:installments_total]),
          {:ok, amounts} <- resolve_installment_amounts(attrs, installments_total),
          {:ok, transactions} <- build_transactions(attrs, card, installments_total, amounts),
-         {:ok, _inserted} <-
-           TransactionRepo.insert_many(Enum.map(transactions, &to_schema_attrs/1)) do
+         schema_attrs = Enum.map(transactions, &to_schema_attrs/1),
+         {:ok, _inserted} <- TransactionRepo.insert_many(schema_attrs) do
+      # Parcelas podem cair em meses já fechados: o status desses meses
+      # precisa refletir a nova despesa pendente.
+      schema_attrs
+      |> Enum.map(& &1.budget_month_id)
+      |> RefreshBudgetMonthStatus.execute_by_ids()
+
       {:ok, transactions}
     end
   end

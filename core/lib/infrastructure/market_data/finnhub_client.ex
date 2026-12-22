@@ -1,4 +1,5 @@
 defmodule SolarisCore.Infrastructure.MarketData.FinnhubClient do
+  alias SolarisCore.Infrastructure.Clock
   alias SolarisCore.Infrastructure.MarketData.HttpClient
   alias SolarisCore.Infrastructure.MarketData.PriceConverter
   alias SolarisCore.Infrastructure.Repositories.AppSettingRepo
@@ -87,7 +88,7 @@ defmodule SolarisCore.Infrastructure.MarketData.FinnhubClient do
     unix |> DateTime.from_unix!() |> DateTime.to_date()
   end
 
-  defp quoted_at(_body), do: Date.utc_today()
+  defp quoted_at(_body), do: Clock.today()
 
   defp ensure_candle_status(%{"s" => "ok"}), do: :ok
   defp ensure_candle_status(%{"s" => "no_data"}), do: {:error, :no_data}

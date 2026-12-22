@@ -4,6 +4,7 @@ defmodule SolarisCoreWeb.Api.Resolvers.InvestmentResolver do
   alias SolarisCore.Application.Commands.AddReinvestment
   alias SolarisCore.Application.Commands.CreateInvestment
   alias SolarisCore.Application.Commands.RegisterIncome
+  alias SolarisCore.Application.Commands.RegisterRedemption
   alias SolarisCore.Application.Commands.RegisterSale
   alias SolarisCore.Application.Queries.GetInvestmentAnalysis
   alias SolarisCore.Application.Queries.GetInvestmentById
@@ -48,6 +49,13 @@ defmodule SolarisCoreWeb.Api.Resolvers.InvestmentResolver do
     input
     |> to_domain_attrs()
     |> RegisterSale.execute()
+    |> translate_error(%{not_found: "Investimento não encontrado"})
+  end
+
+  def register_redemption(_parent, %{input: input}, _resolution) do
+    input
+    |> to_domain_attrs()
+    |> RegisterRedemption.execute()
     |> translate_error(%{not_found: "Investimento não encontrado"})
   end
 

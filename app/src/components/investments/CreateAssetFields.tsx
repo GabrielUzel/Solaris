@@ -317,4 +317,4 @@ export default function CreateAssetFields({
 }
 
 const inputClass =
-  "rounded-lg border border-primary-border bg-input-background px-3 py-2 text-sm text-primary-text [appearance:textfield] focus:border-focus-border focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
+  "field field-number";
