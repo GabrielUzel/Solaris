@@ -16,19 +16,15 @@ type Props = {
   loading: boolean;
 };
 
-const INCOME_COLOR = "var(--color-chart-line-1)";
-const EXPENSE_COLOR = "var(--color-chart-line-3)";
+const INCOME_COLOR = "var(--success-color)";
+const EXPENSE_COLOR = "var(--error-color)";
 
 export default function MonthlyIncomeExpenseChart({ data, loading }: Props) {
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <h3 className="mb-3 text-sm font-semibold text-primary-text">
-        Receitas e despesas por mês
-      </h3>
-
       <div className="flex flex-1 flex-col justify-center">
         {loading ? (
-          <div className="h-65 animate-pulse rounded-lg bg-input-background" />
+          <div className="h-65 animate-pulse rounded-lg bg-hover-background" />
         ) : data.length === 0 ? (
           <AnalyticsEmptyState />
         ) : (
@@ -41,20 +37,20 @@ export default function MonthlyIncomeExpenseChart({ data, loading }: Props) {
                 dataKey="label"
                 tickLine={false}
                 axisLine={false}
-                fontSize={12}
+                tick={{ fill: "var(--tertiary-text)", fontSize: 11 }}
                 interval="preserveStartEnd"
                 minTickGap={16}
               />
               <YAxis
                 tickLine={false}
                 axisLine={false}
-                fontSize={12}
+                tick={{ fill: "var(--tertiary-text)", fontSize: 11 }}
                 tickFormatter={(value) => formatCurrency(value)}
                 width={90}
               />
               <Tooltip
                 wrapperStyle={{ outline: "none" }}
-                cursor={{ fill: "transparent" }}
+                cursor={{ fill: "var(--hover-background)", opacity: 0.6 }}
                 content={({ active, payload }) => {
                   if (!active || !payload?.length) {
                     return null;
@@ -63,7 +59,7 @@ export default function MonthlyIncomeExpenseChart({ data, loading }: Props) {
                   const point = payload[0].payload as MonthlyIncomeExpensePoint;
 
                   return (
-                    <div className="min-w-45 rounded-xl border border-primary-border bg-card-background px-4 py-3 shadow-xl">
+                    <div className="min-w-45 rounded-lg border border-primary-border bg-card-background px-3 py-2.5 shadow-xl">
                       <p className="mb-2 text-xs font-medium text-secondary-text">
                         {point.label}
                       </p>
@@ -79,7 +75,7 @@ export default function MonthlyIncomeExpenseChart({ data, loading }: Props) {
                           Receitas
                         </span>
 
-                        <span className="ml-auto text-base font-semibold tabular-nums text-success">
+                        <span className="ml-auto num text-sm font-semibold text-success">
                           {formatCurrency(point.incomeTotal)}
                         </span>
                       </div>
@@ -95,7 +91,7 @@ export default function MonthlyIncomeExpenseChart({ data, loading }: Props) {
                           Despesas
                         </span>
 
-                        <span className="ml-auto text-base font-semibold tabular-nums text-error">
+                        <span className="ml-auto num text-sm font-semibold text-error">
                           {formatCurrency(point.expenseTotal)}
                         </span>
                       </div>
@@ -134,13 +130,15 @@ export default function MonthlyIncomeExpenseChart({ data, loading }: Props) {
                 dataKey="incomeTotal"
                 name="Receitas"
                 fill={INCOME_COLOR}
-                radius={[4, 4, 0, 0]}
+                radius={[3, 3, 0, 0]}
+                maxBarSize={28}
               />
               <Bar
                 dataKey="expenseTotal"
                 name="Despesas"
                 fill={EXPENSE_COLOR}
-                radius={[4, 4, 0, 0]}
+                radius={[3, 3, 0, 0]}
+                maxBarSize={28}
               />
             </BarChart>
           </ResponsiveContainer>

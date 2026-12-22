@@ -57,7 +57,7 @@ export default function ReturnRankingChart({ ranking, loading }: Props) {
               width={80}
               tickLine={false}
               axisLine={false}
-              fontSize={12}
+              tick={{ fill: "var(--tertiary-text)", fontSize: 11 }}
             />
             <Tooltip
               cursor={false}
@@ -70,7 +70,7 @@ export default function ReturnRankingChart({ ranking, loading }: Props) {
                 const entry = payload[0];
 
                 return (
-                  <div className="min-w-45 rounded-xl border border-primary-border bg-card-background px-4 py-3 shadow-xl">
+                  <div className="min-w-45 rounded-lg border border-primary-border bg-card-background px-3 py-2.5 shadow-xl">
                     <div className="mb-2 flex items-center gap-2">
                       <span
                         aria-hidden="true"
@@ -83,7 +83,7 @@ export default function ReturnRankingChart({ ranking, loading }: Props) {
                       </span>
                     </div>
 
-                    <p className="text-base font-semibold tabular-nums text-primary-text">
+                    <p className="num text-sm font-semibold text-primary-text">
                       {formatPercent(
                         typeof entry.value === "number" ? entry.value : null,
                       )}

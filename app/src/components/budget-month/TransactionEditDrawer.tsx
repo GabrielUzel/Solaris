@@ -177,9 +177,10 @@ export default function TransactionEditDrawer({
   }
 
   return (
-    <div className="fixed inset-0 z-50">
+    <div data-overlay className="fixed inset-0 z-50">
       <button
-        className="absolute inset-0 animate-overlay-fade bg-black/50"
+        data-overlay-close
+        className="absolute inset-0 animate-overlay-fade bg-[var(--overlay-backdrop)]"
         aria-label="Fechar edição"
         onClick={onClose}
       />
@@ -202,7 +203,7 @@ export default function TransactionEditDrawer({
                 type="text"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="rounded-lg border border-primary-border bg-input-background px-3 py-2 text-sm text-primary-text focus:border-focus-border focus:outline-none"
+                className="field"
               />
             </Field>
 
@@ -292,7 +293,7 @@ export default function TransactionEditDrawer({
                   max="31"
                   value={dayOfMonth}
                   onChange={(e) => setDayOfMonth(e.target.value)}
-                  className="rounded-lg border border-primary-border bg-input-background px-3 py-2 text-sm text-primary-text focus:border-focus-border focus:outline-none"
+                  className="field"
                 />
               </Field>
             )}
@@ -302,7 +303,7 @@ export default function TransactionEditDrawer({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={3}
-                className="rounded-lg border border-primary-border bg-input-background px-3 py-2 text-sm text-primary-text focus:border-focus-border focus:outline-none"
+                className="field"
               />
             </Field>
 

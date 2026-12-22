@@ -64,10 +64,25 @@ export default function ApiKeyField({
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-primary-border bg-input-background/40 p-4">
-      <div>
-        <p className="text-sm font-medium text-primary-text">{label}</p>
-        <p className="mt-0.5 text-xs text-secondary-text">{description}</p>
+    <div className="flex flex-col gap-3 px-4 py-4">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-sm font-medium text-primary-text">{label}</p>
+          <p className="mt-0.5 text-xs text-secondary-text">{description}</p>
+        </div>
+        <span
+          className={`inline-flex shrink-0 items-center gap-1.5 text-xs ${
+            configured ? "text-primary-text" : "text-tertiary-text"
+          }`}
+        >
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${
+              configured ? "bg-success" : "bg-tertiary-text"
+            }`}
+            aria-hidden="true"
+          />
+          {configured ? "Configurada" : "Não configurada"}
+        </span>
       </div>
 
       {state === "editing" ? (
@@ -82,7 +97,7 @@ export default function ApiKeyField({
             }}
             placeholder="Cole a chave aqui"
             autoFocus
-            className="w-full rounded-lg border border-primary-border bg-input-background px-3 py-2 text-sm text-primary-text placeholder:text-secondary-text focus:border-focus-border focus:outline-none"
+            className="field w-full"
           />
           {saveError && (
             <p className="text-xs text-error">
@@ -92,6 +107,7 @@ export default function ApiKeyField({
           <div className="flex gap-2">
             <Button
               type="button"
+              size="sm"
               onClick={handleSave}
               disabled={!keyValue.trim() || saving}
             >
@@ -99,7 +115,8 @@ export default function ApiKeyField({
             </Button>
             <Button
               type="button"
-              variant="secondary"
+              variant="ghost"
+              size="sm"
               onClick={handleCancel}
               disabled={saving}
             >
@@ -109,13 +126,14 @@ export default function ApiKeyField({
         </div>
       ) : (
         <div className="flex items-center justify-between gap-3">
-          <span className="text-sm text-secondary-text">
-            {configured ? "••••••••••••••••" : "Não configurada"}
+          <span className="num text-sm text-tertiary-text">
+            {configured ? "••••••••••••••••" : "—"}
           </span>
           <div className="flex gap-2">
             <Button
               type="button"
               variant="secondary"
+              size="sm"
               onClick={handleStartEdit}
               disabled={deleting}
             >
@@ -124,7 +142,8 @@ export default function ApiKeyField({
             {configured && (
               <Button
                 type="button"
-                variant="secondary"
+                variant="ghost"
+                size="sm"
                 onClick={handleDelete}
                 disabled={deleting}
               >

@@ -2,6 +2,9 @@ import type { ErrorLike } from "@apollo/client";
 import type { PortfolioSummary } from "../../api/investments/types";
 import formatCurrency from "../../utils/formatCurrency";
 import formatPercent from "../../utils/formatPercent";
+import StatStrip from "../StatStrip";
+import Panel from "../Panel";
+import Button from "../Button";
 
 type Props = {
   summary: PortfolioSummary | null;
@@ -16,73 +19,51 @@ export default function PortfolioSummaryHeader({
   error,
   onRetry,
 }: Props) {
-  if (loading && !summary) {
-    return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {[0, 1, 2].map((item) => (
-          <div
-            key={item}
-            className="h-24 animate-pulse rounded-2xl border border-primary-border bg-card-background"
-          />
-        ))}
-      </div>
-    );
-  }
-
   if (error && !summary) {
     return (
-      <div className="flex items-center justify-between rounded-2xl border border-primary-border bg-card-background px-5 py-4">
-        <p className="text-sm text-secondary-text">
-          Não foi possível carregar o resumo da carteira.
-        </p>
-        <button
-          type="button"
-          onClick={onRetry}
-          className="text-sm font-medium text-primary hover:underline"
-        >
-          Tentar novamente
-        </button>
-      </div>
+      <Panel>
+        <div className="flex items-center justify-between gap-4">
+          <p className="text-sm text-secondary-text">
+            Não foi possível carregar o resumo da carteira.
+          </p>
+          <Button variant="secondary" size="sm" onClick={onRetry}>
+            Tentar novamente
+          </Button>
+        </div>
+      </Panel>
     );
   }
 
-  if (!summary) return null;
-
-  const profitLoss = summary.totalProfitLossCents;
+  const profitLoss = summary?.totalProfitLossCents ?? null;
   const roiPercent =
-    summary.totalInvestedCents > 0
+    summary && summary.totalInvestedCents > 0 && profitLoss != null
       ? (profitLoss / summary.totalInvestedCents) * 100
       : null;
-  const profitClass = profitLoss >= 0 ? "text-success" : "text-error";
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-      <SummaryCard
-        label="Total investido"
-        value={formatCurrency(summary.totalInvestedCents)}
-      />
-      <SummaryCard
-        label="Valor atual de mercado"
-        value={formatCurrency(summary.totalMarketValueCents)}
-      />
-      <div className="rounded-2xl border border-primary-border bg-card-background px-5 py-4">
-        <p className="text-xs text-secondary-text">Lucro / Prejuízo</p>
-        <p className={`mt-1 text-xl font-semibold ${profitClass}`}>
-          {formatCurrency(profitLoss)}
-        </p>
-        <p className={`text-xs ${profitClass}`}>
-          {roiPercent != null ? `${formatPercent(roiPercent)} no período` : ""}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function SummaryCard({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-2xl border border-primary-border bg-card-background px-5 py-4">
-      <p className="text-xs text-secondary-text">{label}</p>
-      <p className="mt-1 text-xl font-semibold text-primary-text">{value}</p>
-    </div>
+    <StatStrip
+      loading={loading && !summary}
+      stats={[
+        {
+          label: "Total investido",
+          value: formatCurrency(summary?.totalInvestedCents),
+        },
+        {
+          label: "Valor de mercado",
+          value: formatCurrency(summary?.totalMarketValueCents),
+        },
+        {
+          label: "Lucro / prejuízo",
+          value: formatCurrency(profitLoss),
+          tone:
+            profitLoss == null || profitLoss === 0
+              ? "default"
+              : profitLoss > 0
+                ? "positive"
+                : "negative",
+          hint: roiPercent != null ? `${formatPercent(roiPercent)} sobre o custo` : undefined,
+        },
+      ]}
+    />
   );
 }

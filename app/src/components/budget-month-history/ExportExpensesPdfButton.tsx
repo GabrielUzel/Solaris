@@ -25,11 +25,16 @@ export default function ExportExpensesPdfButton() {
   }
 
   return (
-    <Button type="button" onClick={handleExport} disabled={exporting}>
+    <Button
+      type="button"
+      variant="secondary"
+      onClick={handleExport}
+      disabled={exporting}
+    >
       {exporting && (
         <span
           aria-hidden="true"
-          className="h-4 w-4 animate-spin rounded-full border-2 border-inverted-text/40 border-t-inverted-text"
+          className="h-4 w-4 animate-spin rounded-full border-2 border-primary-border border-t-primary-text"
         />
       )}
       {exporting ? "Exportando..." : "Exportar PDF"}

@@ -12,17 +12,15 @@ export const paymentMethodChartColors: Record<PaymentMethod, string> = {
   PIX: "var(--color-chart-line-1)",
   BANK_TRANSFER: "var(--color-chart-line-2)",
   BOLETO: "var(--color-chart-line-3)",
-  CREDIT_CARD: "var(--success-text)",
-  DEBIT_CARD: "var(--error-text)",
+  CREDIT_CARD: "var(--color-chart-line-4)",
+  DEBIT_CARD: "var(--color-chart-line-5)",
 };
 
 export const CATEGORY_FALLBACK_COLORS = [
   "var(--color-chart-line-1)",
   "var(--color-chart-line-2)",
   "var(--color-chart-line-3)",
-  "var(--success-text)",
-  "var(--error-text)",
-  "#f59e0b",
-  "#3b82f6",
-  "#8b5cf6",
+  "var(--color-chart-line-4)",
+  "var(--color-chart-line-5)",
+  "var(--color-chart-line-6)",
 ];

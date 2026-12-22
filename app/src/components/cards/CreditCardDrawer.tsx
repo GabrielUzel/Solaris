@@ -110,9 +110,10 @@ export default function CreditCardDrawer({
   }
 
   return (
-    <div className="fixed inset-0 z-50">
+    <div data-overlay className="fixed inset-0 z-50">
       <button
-        className="absolute inset-0 animate-overlay-fade bg-black/50"
+        data-overlay-close
+        className="absolute inset-0 animate-overlay-fade bg-[var(--overlay-backdrop)]"
         aria-label="Fechar modal"
         onClick={onClose}
       />
@@ -141,7 +142,7 @@ export default function CreditCardDrawer({
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="rounded-lg border border-primary-border bg-input-background px-3 py-2 text-sm text-primary-text focus:border-focus-border focus:outline-none"
+                className="field"
               />
             </Field>
 
@@ -161,7 +162,7 @@ export default function CreditCardDrawer({
                 max="28"
                 value={closingDay}
                 onChange={(e) => setClosingDay(e.target.value)}
-                className="rounded-lg border border-primary-border bg-input-background px-3 py-2 text-sm text-primary-text [appearance:textfield] focus:border-focus-border focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                className="field field-number"
               />
             </Field>
 
@@ -172,7 +173,7 @@ export default function CreditCardDrawer({
                 max="28"
                 value={dueDay}
                 onChange={(e) => setDueDay(e.target.value)}
-                className="rounded-lg border border-primary-border bg-input-background px-3 py-2 text-sm text-primary-text [appearance:textfield] focus:border-focus-border focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                className="field field-number"
               />
             </Field>
 

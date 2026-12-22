@@ -9,6 +9,7 @@ import Categories from "./pages/Categories";
 import Cards from "./pages/Cards";
 import Investments from "./pages/Investments";
 import BudgetMonthHistoryPage from "./pages/BudgetMonthHistoryPage";
+import Analytics from "./pages/Analytics";
 import Settings from "./pages/Settings";
 
 function App() {
@@ -21,6 +22,7 @@ function App() {
 
   const pages = {
     dashboard: <Dashboard />,
+    analytics: <Analytics />,
     categories: <Categories />,
     cards: <Cards />,
     investments: <Investments />,

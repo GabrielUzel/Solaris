@@ -1,6 +1,6 @@
 import type { BudgetMonthTransaction } from "../../api/types/budget-month";
 import type { PaymentMethod } from "../../api/types/common";
-import formatCurrency from "../../utils/formatCurrency";
+import Amount from "../Amount";
 
 type Props = {
   transactions: BudgetMonthTransaction[];
@@ -18,62 +18,67 @@ export default function ClosedMonthTransactionsTable({
   transactions,
 }: Props) {
   return (
-    <div className="overflow-hidden rounded-lg border border-primary-border">
-      <table className="w-full table-fixed">
-        <thead className="bg-secondary-background">
-          <tr className="text-left text-xs font-medium text-secondary-text">
-            <th className="w-[12%] px-3 py-2">Data</th>
-            <th className="w-[28%] px-3 py-2">Descrição</th>
-            <th className="w-[16%] px-3 py-2">Categoria</th>
-            <th className="w-[10%] px-3 py-2">Tipo</th>
-            <th className="w-[13%] px-3 py-2">Método</th>
-            <th className="w-[13%] px-3 py-2 text-right">Valor</th>
-            <th className="w-[8%] px-3 py-2">Origem</th>
+    <div className="overflow-x-auto">
+      <table className="data-table table-fixed">
+        <thead>
+          <tr>
+            <th className="w-[76px]">Data</th>
+            <th>Descrição</th>
+            <th className="w-[170px]">Categoria</th>
+            <th className="w-[150px]">Pagamento</th>
+            <th className="w-[96px]">Origem</th>
+            <th className="w-[140px] text-right">Valor</th>
           </tr>
         </thead>
 
-        <tbody className="divide-y divide-primary-border">
+        <tbody>
           {transactions.map((transaction) => {
             const displayAmount =
               transaction.actualAmount ?? transaction.expectedAmount;
-            const dateLabel = formatDate(transaction.occurredOn);
 
             return (
-              <tr key={transaction.id} className="bg-card-background">
-                <td className="px-3 py-2 align-middle text-sm text-secondary-text">
-                  {dateLabel}
+              <tr key={transaction.id}>
+                <td className="num text-[13px] text-secondary-text">
+                  {formatShortDate(transaction.occurredOn)}
                 </td>
 
-                <td className="px-3 py-2 align-middle">
-                  <span className="block truncate text-sm font-medium text-primary-text">
+                <td>
+                  <span className="block truncate font-medium text-primary-text">
                     {transaction.description}
                   </span>
                 </td>
 
-                <td className="px-3 py-2 align-middle text-sm text-secondary-text">
-                  {transaction.categoryName ?? "—"}
+                <td>
+                  <span className="flex min-w-0 items-center gap-2 text-[13px] text-secondary-text">
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{
+                        backgroundColor:
+                          transaction.categoryColor ?? "var(--tertiary-text)",
+                      }}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">
+                      {transaction.categoryName ?? "—"}
+                    </span>
+                  </span>
                 </td>
 
-                <td className="px-3 py-2 align-middle text-sm text-secondary-text">
-                  {transaction.type === "INCOME" ? "Receita" : "Despesa"}
-                </td>
-
-                <td className="px-3 py-2 align-middle text-sm text-secondary-text">
+                <td className="text-[13px] text-secondary-text">
                   {PAYMENT_METHOD_LABELS[transaction.paymentMethod] ??
                     transaction.paymentMethod}
                 </td>
 
-                <td
-                  className={`px-3 py-2 align-middle text-right text-sm font-semibold ${
-                    transaction.type === "INCOME" ? "text-success" : "text-error"
-                  }`}
-                >
-                  {transaction.type === "INCOME" ? "+" : "-"}{" "}
-                  {formatCurrency(displayAmount)}
+                <td className="text-[13px] text-secondary-text">
+                  {transaction.origin === "PLANNED" ? "Planejado" : "Avulso"}
                 </td>
 
-                <td className="px-3 py-2 align-middle text-sm text-secondary-text">
-                  {transaction.origin === "PLANNED" ? "Planejado" : "Manual"}
+                <td className="text-right font-medium">
+                  <Amount
+                    value={displayAmount}
+                    type={transaction.type}
+                    muted={transaction.status === "SKIPPED"}
+                  />
                 </td>
               </tr>
             );
@@ -84,7 +89,7 @@ export default function ClosedMonthTransactionsTable({
   );
 }
 
-function formatDate(value: string) {
-  const [year, month, day] = value.slice(0, 10).split("-");
-  return `${day}/${month}/${year}`;
+function formatShortDate(value: string) {
+  const [, month, day] = value.slice(0, 10).split("-");
+  return `${day}/${month}`;
 }

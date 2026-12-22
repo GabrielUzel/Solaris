@@ -85,7 +85,7 @@ function ReinvestmentForm({
             step="any"
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
-            className="rounded-lg border border-primary-border bg-input-background px-3 py-2 text-sm text-primary-text [appearance:textfield] focus:border-focus-border focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            className="field field-number"
           />
         </Field>
 
@@ -121,16 +121,17 @@ export function ModalShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center px-4">
+    <div data-overlay className="fixed inset-0 z-[60] flex items-center justify-center px-4">
       <button
-        className="absolute inset-0 animate-overlay-fade bg-black/50"
+        data-overlay-close
+        className="absolute inset-0 animate-overlay-fade bg-[var(--overlay-backdrop)]"
         aria-label="Fechar modal"
         onClick={onClose}
       />
 
       <div className="relative z-10 w-full max-w-2xl animate-modal-pop rounded-2xl border border-primary-border bg-card-background shadow-2xl">
         <div className="flex flex-col gap-4 p-6">
-          <h2 className="text-lg font-semibold text-primary-text">{title}</h2>
+          <h2 className="text-base font-semibold text-primary-text">{title}</h2>
           {children}
         </div>
       </div>

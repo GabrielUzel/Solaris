@@ -3,6 +3,7 @@ import { useState } from "react";
 export type Route =
   | "welcome"
   | "dashboard"
+  | "analytics"
   | "categories"
   | "cards"
   | "investments"

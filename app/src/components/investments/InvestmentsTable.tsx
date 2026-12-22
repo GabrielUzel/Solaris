@@ -3,6 +3,8 @@ import type { Investment } from "../../api/investments/types";
 import formatCurrency from "../../utils/formatCurrency";
 import formatPercent from "../../utils/formatPercent";
 import { assetTypeLabels } from "./labels";
+import Button from "../Button";
+import { PanelEmpty } from "../Panel";
 
 type Props = {
   investments: Investment[];
@@ -12,6 +14,7 @@ type Props = {
   onSelect: (investmentId: string) => void;
 };
 
+/** Corpo da tabela de posições; o painel e o filtro ficam na página. */
 export default function InvestmentsTable({
   investments,
   loading,
@@ -21,46 +24,45 @@ export default function InvestmentsTable({
 }: Props) {
   if (loading && investments.length === 0) {
     return (
-      <div className="h-64 animate-pulse rounded-2xl border border-primary-border bg-card-background" />
+      <div className="flex flex-col gap-2 p-4">
+        {[0, 1, 2].map((row) => (
+          <div
+            key={row}
+            className="h-9 animate-pulse rounded-md bg-hover-background"
+          />
+        ))}
+      </div>
     );
   }
 
   if (error && investments.length === 0) {
     return (
-      <div className="flex items-center justify-between rounded-2xl border border-primary-border bg-card-background px-5 py-4">
+      <div className="flex items-center justify-between gap-4 p-4">
         <p className="text-sm text-secondary-text">
           Não foi possível carregar as posições.
         </p>
-        <button
-          type="button"
-          onClick={onRetry}
-          className="text-sm font-medium text-primary hover:underline"
-        >
+        <Button variant="secondary" size="sm" onClick={onRetry}>
           Tentar novamente
-        </button>
+        </Button>
       </div>
     );
   }
 
   if (investments.length === 0) {
-    return (
-      <div className="rounded-2xl border border-primary-border bg-card-background px-5 py-10 text-center text-sm text-secondary-text">
-        Nenhuma posição encontrada para este filtro.
-      </div>
-    );
+    return <PanelEmpty>Nenhuma posição encontrada para este filtro.</PanelEmpty>;
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-primary-border bg-card-background">
-      <table className="w-full text-sm">
+    <div className="overflow-x-auto">
+      <table className="data-table">
         <thead>
-          <tr className="border-b border-primary-border text-left text-xs text-secondary-text">
-            <th className="px-5 py-3 font-medium">Ticker</th>
-            <th className="px-5 py-3 font-medium">Tipo</th>
-            <th className="px-5 py-3 text-right font-medium">Investido</th>
-            <th className="px-5 py-3 text-right font-medium">Valor atual</th>
-            <th className="px-5 py-3 text-right font-medium">Lucro/Prejuízo</th>
-            <th className="px-5 py-3 font-medium">Status</th>
+          <tr>
+            <th>Ativo</th>
+            <th>Tipo</th>
+            <th className="text-right">Investido</th>
+            <th className="text-right">Valor atual</th>
+            <th className="text-right">Lucro / prejuízo</th>
+            <th className="text-right">Status</th>
           </tr>
         </thead>
         <tbody>
@@ -71,50 +73,50 @@ export default function InvestmentsTable({
               <tr
                 key={investment.id}
                 onClick={() => onSelect(investment.id)}
-                className={[
-                  "cursor-pointer border-b border-primary-border transition-colors last:border-0 hover:bg-hover-background",
-                  closed ? "opacity-60" : "",
-                ].join(" ")}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") onSelect(investment.id);
+                }}
+                tabIndex={0}
+                className={`cursor-pointer ${closed ? "opacity-55" : ""}`}
               >
-                <td className="px-5 py-3">
-                  <p className="font-medium text-primary-text">
-                    {investment.asset.ticker}
-                  </p>
-                  <p className="text-xs text-secondary-text">
-                    {investment.asset.name}
-                  </p>
+                <td>
+                  <div className="flex min-w-0 items-baseline gap-2">
+                    <span className="num font-semibold text-primary-text">
+                      {investment.asset.ticker}
+                    </span>
+                    <span className="truncate text-xs text-tertiary-text">
+                      {investment.asset.name}
+                    </span>
+                  </div>
                 </td>
-                <td className="px-5 py-3">
-                  <span className="inline-flex items-center rounded-full bg-badge-background px-2 py-0.5 text-[11px] font-medium text-primary">
-                    {assetTypeLabels[investment.asset.assetType]}
-                  </span>
+                <td className="text-[13px] text-secondary-text">
+                  {assetTypeLabels[investment.asset.assetType]}
                 </td>
-                <td className="px-5 py-3 text-right text-primary-text">
+                <td className="num text-right text-primary-text">
                   {formatCurrency(investment.totalInvestedCents)}
                 </td>
-                <td className="px-5 py-3 text-right text-primary-text">
+                <td className="num text-right text-primary-text">
                   {investment.currentMarketValueCents != null ? (
                     formatCurrency(investment.currentMarketValueCents)
                   ) : (
                     <UnavailableQuote />
                   )}
                 </td>
-                <td className="px-5 py-3 text-right">
+                <td className="text-right">
                   {investment.profitLossCents != null ? (
                     <ProfitLoss investment={investment} />
                   ) : (
                     <UnavailableQuote />
                   )}
                 </td>
-                <td className="px-5 py-3">
-                  <span
-                    className={[
-                      "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium",
-                      closed
-                        ? "bg-secondary-text/10 text-secondary-text"
-                        : "bg-success/10 text-success",
-                    ].join(" ")}
-                  >
+                <td className="text-right">
+                  <span className="inline-flex items-center gap-1.5 text-xs text-secondary-text">
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        closed ? "bg-tertiary-text" : "bg-success"
+                      }`}
+                      aria-hidden="true"
+                    />
                     {closed ? "Encerrado" : "Aberto"}
                   </span>
                 </td>
@@ -129,18 +131,26 @@ export default function InvestmentsTable({
 
 function ProfitLoss({ investment }: { investment: Investment }) {
   const value = investment.profitLossCents ?? 0;
-  const colorClass = value >= 0 ? "text-success" : "text-error";
+  const colorClass =
+    value > 0 ? "text-success" : value < 0 ? "text-error" : "text-primary-text";
 
   return (
-    <div className={colorClass}>
-      <p className="font-medium">{formatCurrency(value)}</p>
-      <p className="text-xs">{formatPercent(investment.roiPercent)}</p>
-    </div>
+    <span className={`num inline-flex items-baseline gap-2 ${colorClass}`}>
+      <span className="font-medium">{formatCurrency(value)}</span>
+      <span className="text-xs opacity-80">
+        {formatPercent(investment.roiPercent)}
+      </span>
+    </span>
   );
 }
 
 function UnavailableQuote() {
   return (
-    <span className="text-xs text-secondary-text">cotação indisponível</span>
+    <span
+      className="text-xs text-tertiary-text"
+      title="Cotação indisponível no momento"
+    >
+      sem cotação
+    </span>
   );
 }

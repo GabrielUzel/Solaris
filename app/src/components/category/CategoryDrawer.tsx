@@ -19,7 +19,7 @@ export default function CategoryDrawer({ open, onClose, category }: Props) {
 
   const [name, setName] = useState("");
   const [type, setType] = useState<FinancialType>("EXPENSE");
-  const [color, setColor] = useState("#14b8a6");
+  const [color, setColor] = useState("#f2b33d");
 
   const isEditing = Boolean(category);
   const loading = creating || updating;
@@ -32,7 +32,7 @@ export default function CategoryDrawer({ open, onClose, category }: Props) {
     } else {
       setName("");
       setType("EXPENSE");
-      setColor("#14b8a6");
+      setColor("#f2b33d");
     }
   }, [category, open]);
 
@@ -75,14 +75,15 @@ export default function CategoryDrawer({ open, onClose, category }: Props) {
 
     setName("");
     setType("EXPENSE");
-    setColor("#14b8a6");
+    setColor("#f2b33d");
     onClose();
   }
 
   return (
-    <div className="fixed inset-0 z-50">
+    <div data-overlay className="fixed inset-0 z-50">
       <button
-        className="absolute inset-0 animate-overlay-fade bg-black/50"
+        data-overlay-close
+        className="absolute inset-0 animate-overlay-fade bg-[var(--overlay-backdrop)]"
         aria-label="Fechar modal"
         onClick={onClose}
       />
@@ -105,7 +106,7 @@ export default function CategoryDrawer({ open, onClose, category }: Props) {
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="rounded-lg border border-primary-border bg-input-background px-3 py-2 text-sm text-primary-text focus:border-focus-border focus:outline-none"
+                className="field"
               />
             </div>
 

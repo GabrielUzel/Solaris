@@ -31,10 +31,10 @@ export function useToast() {
 }
 
 const colors: Record<ToastType, string> = {
-  error: "bg-card-background border-error text-error",
-  success: "bg-card-background border-success text-success",
-  warning: "bg-card-background border-warning text-warning",
-  info: "bg-card-background border-info text-info",
+  error: "bg-error",
+  success: "bg-success",
+  warning: "bg-warning",
+  info: "bg-info",
 };
 
 // Motivos de erro do backend chegam como átomos serializados (ex.: "not_found").
@@ -64,7 +64,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div className="fixed left-4 top-4 z-[100] flex flex-col gap-2">
+      <div className="fixed right-4 bottom-4 z-[100] flex w-[360px] max-w-[calc(100vw-2rem)] flex-col gap-2">
         {toasts.map((toast) => (
           <ToastItem key={toast.id} toast={toast} onDismiss={dismiss} />
         ))}
@@ -97,14 +97,19 @@ function ToastItem({
 
   return (
     <div
-      className={`flex items-center gap-3 rounded-lg border px-4 py-3 shadow-2xl transition-all duration-300 ${
-        visible ? "translate-x-0 opacity-100" : "-translate-x-full opacity-0"
-      } ${colors[toast.type]}`}
+      role={toast.type === "error" ? "alert" : "status"}
+      className={`flex items-start gap-3 rounded-lg border border-primary-border bg-card-background px-3.5 py-3 text-primary-text shadow-2xl transition-all duration-200 ${
+        visible ? "translate-x-0 opacity-100" : "translate-x-4 opacity-0"
+      }`}
     >
-      <span className="text-sm font-medium">{toast.message}</span>
+      <span
+        className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${colors[toast.type]}`}
+        aria-hidden="true"
+      />
+      <span className="flex-1 text-sm">{toast.message}</span>
       <button
         onClick={handleClose}
-        className="text-lg leading-none opacity-70 hover:opacity-100"
+        className="text-xs leading-5 text-tertiary-text hover:text-primary-text"
         aria-label="Fechar notificação"
       >
         ✕

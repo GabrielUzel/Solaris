@@ -1,6 +1,8 @@
 import { useState } from "react";
 import Button from "../components/Button";
 import Spinner from "../components/Spinner";
+import PageHeader from "../components/PageHeader";
+import Panel, { PanelEmpty } from "../components/Panel";
 import Plus from "../assets/icons/plus.svg?react";
 import Edit from "../assets/icons/edit.svg?react";
 import Trash from "../assets/icons/trash.svg?react";
@@ -43,23 +45,21 @@ export default function Categories() {
     setEditingCategory(null);
   }
 
-  return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-semibold text-primary-text">
-            Categorias
-          </h1>
-          <p className="mt-1 text-sm text-secondary-text">
-            Gerencie as categorias de receitas e despesas
-          </p>
-        </div>
+  const incomeCategories = categories.filter((c) => c.type === "INCOME");
+  const expenseCategories = categories.filter((c) => c.type === "EXPENSE");
 
-        <Button onClick={handleOpenCreate}>
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Nova categoria
-        </Button>
-      </div>
+  return (
+    <>
+      <PageHeader
+        title="Categorias"
+        meta={<span>Classificam receitas e despesas nos lançamentos e análises</span>}
+        actions={
+          <Button onClick={handleOpenCreate}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Nova categoria
+          </Button>
+        }
+      />
 
       <CategoryDrawer
         open={showForm}
@@ -76,26 +76,57 @@ export default function Categories() {
       {loading ? (
         <Spinner />
       ) : error ? (
-        <div className="flex flex-col items-center justify-center gap-2 py-16 text-sm text-error">
-          <p>Erro ao carregar categorias.</p>
-        </div>
-      ) : categories.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 py-16 text-sm text-secondary-text">
-          <p>Nenhuma categoria cadastrada ainda.</p>
-        </div>
+        <Panel>
+          <p className="text-sm text-error">Erro ao carregar categorias.</p>
+        </Panel>
       ) : (
-        <div className="flex flex-col gap-2">
-          {categories.map((cat) => (
-            <CategoryRow
-              key={cat.id}
-              category={cat}
-              onEdit={() => handleEdit(cat)}
-              onDelete={() => handleDelete(cat)}
-            />
-          ))}
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+          <CategoryGroup
+            title="Despesas"
+            categories={expenseCategories}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+          />
+          <CategoryGroup
+            title="Receitas"
+            categories={incomeCategories}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+          />
         </div>
       )}
-    </div>
+    </>
+  );
+}
+
+function CategoryGroup({
+  title,
+  categories,
+  onEdit,
+  onDelete,
+}: {
+  title: string;
+  categories: CategoryItem[];
+  onEdit: (category: CategoryItem) => void;
+  onDelete: (category: CategoryItem) => void;
+}) {
+  return (
+    <Panel flush title={title} description={String(categories.length)}>
+      {categories.length === 0 ? (
+        <PanelEmpty>Nenhuma categoria cadastrada.</PanelEmpty>
+      ) : (
+        <ul className="divide-y divide-primary-border">
+          {categories.map((category) => (
+            <CategoryRow
+              key={category.id}
+              category={category}
+              onEdit={() => onEdit(category)}
+              onDelete={() => onDelete(category)}
+            />
+          ))}
+        </ul>
+      )}
+    </Panel>
   );
 }
 
@@ -109,35 +140,38 @@ function CategoryRow({
   onDelete: () => void;
 }) {
   return (
-    <div className="flex items-center justify-between rounded-xl border border-primary-border bg-card-background px-4 py-3 shadow-default">
-      <div className="flex items-center gap-3">
+    <li className="group flex h-11 items-center justify-between gap-3 px-4 transition-colors hover:bg-hover-background/50">
+      <div className="flex min-w-0 items-center gap-3">
         <span
-          className="h-3 w-3 rounded-full"
+          className="h-2.5 w-2.5 shrink-0 rounded-full"
           style={{ backgroundColor: category.color }}
+          aria-hidden="true"
         />
-        <span className="text-sm text-primary-text">{category.name}</span>
-        <span className="rounded-full bg-secondary-background px-2 py-0.5 text-xs text-secondary-text">
-          {category.type === "INCOME" ? "Receita" : "Despesa"}
+        <span className="truncate text-sm text-primary-text">
+          {category.name}
         </span>
       </div>
-      <div className="flex gap-2">
+      <div className="flex gap-0.5 opacity-35 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
         <Button
           variant="ghost"
-          className="p-1.5"
-          aria-label="Editar categoria"
+          size="icon"
+          aria-label={`Editar categoria ${category.name}`}
+          title="Editar"
           onClick={onEdit}
         >
-          <Edit className="h-4 w-4" aria-hidden="true" />
+          <Edit className="h-4 w-4 stroke-[1.75]" aria-hidden="true" />
         </Button>
         <Button
           variant="ghost"
-          className="p-1.5 text-error"
-          aria-label="Excluir categoria"
+          size="icon"
+          aria-label={`Excluir categoria ${category.name}`}
+          title="Excluir"
           onClick={onDelete}
+          className="hover:text-error"
         >
-          <Trash className="h-4 w-4" aria-hidden="true" />
+          <Trash className="h-4 w-4 stroke-[1.75]" aria-hidden="true" />
         </Button>
       </div>
-    </div>
+    </li>
   );
 }

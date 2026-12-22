@@ -6,6 +6,8 @@ import {
   useReactivateAsset,
 } from "../../hooks/useAssetSearch";
 import Button from "../Button";
+import Panel, { PanelEmpty } from "../Panel";
+import SegmentedControl from "../SegmentedControl";
 import { useToast } from "../Toast";
 import { ModalShell } from "./ReinvestmentModal";
 import { assetMarketLabels, assetTypeLabels } from "./labels";
@@ -29,112 +31,74 @@ export default function AssetsTable({ assetType, onCreateClick }: Props) {
     : allAssets;
 
   return (
-    <section className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-4">
-        <h2 className="text-sm font-semibold text-primary-text">
-          Ativos cadastrados
-        </h2>
-        <Button type="button" variant="primary" onClick={onCreateClick}>
-          Novo ativo
-        </Button>
-      </div>
-
-      <div className="inline-flex w-fit gap-1 rounded-lg border border-primary-border bg-card-background p-1">
-        <TabButton active={tab === "active"} onClick={() => setTab("active")}>
-          Ativos
-        </TabButton>
-        <TabButton active={tab === "inactive"} onClick={() => setTab("inactive")}>
-          Desativados
-        </TabButton>
-      </div>
-
+    <Panel
+      flush
+      title="Ativos cadastrados"
+      description={loading ? undefined : String(assets.length)}
+      actions={
+        <>
+          <SegmentedControl
+            ariaLabel="Situação dos ativos"
+            options={[
+              { label: "Ativos", value: "active" },
+              { label: "Desativados", value: "inactive" },
+            ]}
+            value={tab}
+            onChange={(next: Tab) => setTab(next)}
+          />
+          <Button variant="secondary" size="sm" onClick={onCreateClick}>
+            Novo ativo
+          </Button>
+        </>
+      }
+    >
       {loading && allAssets.length === 0 ? (
-        <div className="h-40 animate-pulse rounded-2xl border border-primary-border bg-card-background" />
+        <div className="h-40 animate-pulse bg-hover-background/40" />
       ) : error && allAssets.length === 0 ? (
-        <div className="flex items-center justify-between rounded-2xl border border-primary-border bg-card-background px-5 py-4">
+        <div className="flex items-center justify-between gap-4 p-4">
           <p className="text-sm text-secondary-text">
             Não foi possível carregar os ativos.
           </p>
-          <button
-            type="button"
-            onClick={() => refetch()}
-            className="text-sm font-medium text-primary hover:underline"
-          >
+          <Button variant="secondary" size="sm" onClick={() => refetch()}>
             Tentar novamente
-          </button>
+          </Button>
         </div>
       ) : assets.length === 0 ? (
-        <div className="rounded-2xl border border-primary-border bg-card-background px-5 py-10 text-center text-sm text-secondary-text">
+        <PanelEmpty>
           {tab === "inactive"
             ? "Nenhum ativo desativado."
             : assetType
               ? "Nenhum ativo encontrado para este filtro."
               : "Nenhum ativo cadastrado ainda."}
-        </div>
+        </PanelEmpty>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-primary-border bg-card-background">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto">
+          <table className="data-table">
             <thead>
-              <tr className="border-b border-primary-border text-left text-xs text-secondary-text">
-                <th className="px-5 py-3 font-medium">#</th>
-                <th className="px-5 py-3 font-medium">Ticker</th>
-                <th className="px-5 py-3 font-medium">Nome</th>
-                <th className="px-5 py-3 font-medium">Tipo</th>
-                <th className="px-5 py-3 font-medium">Mercado</th>
-                <th className="px-5 py-3 font-medium">Moeda</th>
-                <th className="px-5 py-3 font-medium text-right">Ações</th>
+              <tr>
+                <th>Ticker</th>
+                <th>Nome</th>
+                <th>Tipo</th>
+                <th>Mercado</th>
+                <th>Moeda</th>
+                <th>
+                  <span className="sr-only">Ações</span>
+                </th>
               </tr>
             </thead>
             <tbody>
-              {assets.map((asset, index) => (
-                <AssetRow
-                  key={asset.id}
-                  asset={asset}
-                  index={index}
-                  tab={tab}
-                />
+              {assets.map((asset) => (
+                <AssetRow key={asset.id} asset={asset} tab={tab} />
               ))}
             </tbody>
           </table>
         </div>
       )}
-    </section>
+    </Panel>
   );
 }
 
-function TabButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-        active
-          ? "bg-hover-background text-primary-text"
-          : "text-secondary-text hover:text-primary-text"
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
-
-function AssetRow({
-  asset,
-  index,
-  tab,
-}: {
-  asset: Asset;
-  index: number;
-  tab: Tab;
-}) {
+function AssetRow({ asset, tab }: { asset: Asset; tab: Tab }) {
   const { showToast } = useToast();
   const [deactivateAsset, { loading: deactivating }] = useDeactivateAsset();
   const [reactivateAsset, { loading: reactivating }] = useReactivateAsset();
@@ -166,47 +130,50 @@ function AssetRow({
 
   return (
     <>
-      <tr className="border-b border-primary-border last:border-0">
-        <td className="px-5 py-3 text-secondary-text">{index + 1}</td>
-        <td className="px-5 py-3 font-medium text-primary-text">
-          {asset.ticker}
+      <tr>
+        <td className="num font-semibold text-primary-text">{asset.ticker}</td>
+        <td className="text-primary-text">{asset.name}</td>
+        <td className="text-[13px] text-secondary-text">
+          {assetTypeLabels[asset.assetType]}
         </td>
-        <td className="px-5 py-3 text-primary-text">{asset.name}</td>
-        <td className="px-5 py-3">
-          <span className="inline-flex items-center rounded-full bg-badge-background px-2 py-0.5 text-[11px] font-medium text-primary">
-            {assetTypeLabels[asset.assetType]}
-          </span>
-        </td>
-        <td className="px-5 py-3 text-secondary-text">
+        <td className="text-[13px] text-secondary-text">
           {assetMarketLabels[asset.market]}
         </td>
-        <td className="px-5 py-3 text-secondary-text">{asset.currency}</td>
-        <td className="px-5 py-3 text-right">
-          {tab === "active" ? (
-            <button
-              type="button"
-              onClick={() => setConfirmOpen(true)}
-              disabled={loading || asset.hasOpenInvestment}
-              className="inline-flex items-center justify-center text-secondary-text transition-colors hover:text-error disabled:cursor-not-allowed disabled:opacity-40"
-              title={
-                asset.hasOpenInvestment
-                  ? "Não é possível desativar: há uma posição aberta neste ativo"
-                  : "Desativar ativo"
-              }
-            >
-              <CircleMinusIcon className="h-4 w-4" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleReactivate}
-              disabled={loading}
-              className="inline-flex items-center justify-center text-secondary-text transition-colors hover:text-success disabled:cursor-not-allowed disabled:opacity-40"
-              title="Reativar ativo"
-            >
-              <CircleCheckIcon className="h-4 w-4" />
-            </button>
-          )}
+        <td className="num text-[13px] text-secondary-text">
+          {asset.currency}
+        </td>
+        <td>
+          <div className="row-actions flex justify-end">
+            {tab === "active" ? (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setConfirmOpen(true)}
+                disabled={loading || asset.hasOpenInvestment}
+                className="hover:text-error"
+                aria-label={`Desativar ${asset.ticker}`}
+                title={
+                  asset.hasOpenInvestment
+                    ? "Não é possível desativar: há uma posição aberta neste ativo"
+                    : "Desativar ativo"
+                }
+              >
+                <CircleMinusIcon className="h-4 w-4 stroke-[1.75]" />
+              </Button>
+            ) : (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleReactivate}
+                disabled={loading}
+                className="hover:text-success"
+                aria-label={`Reativar ${asset.ticker}`}
+                title="Reativar ativo"
+              >
+                <CircleCheckIcon className="h-4 w-4 stroke-[1.75]" />
+              </Button>
+            )}
+          </div>
         </td>
       </tr>
 

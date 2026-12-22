@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import Button from "../Button";
 import Dropdown from "../Dropdown";
 import DateRangeFilter from "../DateRangeFilter";
-import Plus from "../../assets/icons/plus.svg?react";
+import Panel, { PanelEmpty } from "../Panel";
+import Amount from "../Amount";
 import Edit from "../../assets/icons/edit.svg?react";
 import Check from "../../assets/icons/check.svg?react";
 import Trash from "../../assets/icons/trash.svg?react";
@@ -13,8 +14,6 @@ import type {
   TransactionOrigin,
   TransactionStatus,
 } from "../../api/types/common";
-import formatCurrency from "../../utils/formatCurrency";
-import formatMonthYear from "../../utils/formatMonthYear";
 import TransactionDetailsDrawer from "./TransactionDetailsDrawer";
 import type { BudgetMonthTransactionFilters } from "../../api/types/budget-month";
 
@@ -25,8 +24,6 @@ type Props = {
   onEdit?: (transaction: BudgetMonthTransaction) => void;
   onPay?: (transaction: BudgetMonthTransaction) => void;
   onDelete?: (transaction: BudgetMonthTransaction) => void;
-  referenceYear?: number;
-  referenceMonth?: number;
   filters: BudgetMonthTransactionFilters;
   onFiltersChange: (filters: BudgetMonthTransactionFilters) => void;
 };
@@ -38,21 +35,15 @@ export default function BudgetMonthTransactionsCard({
   onEdit,
   onPay,
   onDelete,
-  referenceYear,
-  referenceMonth,
   filters,
   onFiltersChange,
 }: Props) {
-  const monthLabel =
-    referenceYear != null && referenceMonth != null
-      ? formatMonthYear(referenceYear, referenceMonth)
-      : null;
-
   const [selectedTransaction, setSelectedTransaction] =
     useState<BudgetMonthTransaction | null>(null);
 
   const [nameDraft, setNameDraft] = useState(filters.name ?? "");
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setNameDraft(filters.name ?? "");
@@ -65,7 +56,7 @@ export default function BudgetMonthTransactionsCard({
 
     debounceRef.current = setTimeout(() => {
       onFiltersChange({ ...filters, name: value || null });
-    }, 400);
+    }, 300);
   }
 
   useEffect(() => {
@@ -74,46 +65,90 @@ export default function BudgetMonthTransactionsCard({
     };
   }, []);
 
+  // "/" foca a busca, como em editores e ferramentas de linha de comando.
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "/" || event.ctrlKey || event.metaKey) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (["INPUT", "TEXTAREA"].includes(target.tagName) ||
+          target.isContentEditable)
+      )
+        return;
+      if (document.querySelector("[data-overlay]")) return;
+
+      event.preventDefault();
+      searchRef.current?.focus();
+    }
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const hasActiveFilters = Boolean(
+    filters.name ||
+      filters.origin ||
+      filters.categoryType ||
+      filters.startDate ||
+      filters.endDate,
+  );
+
+  const totals = transactions.reduce(
+    (acc, t) => {
+      if (t.status === "SKIPPED") return acc;
+      const amount = t.actualAmount ?? t.expectedAmount;
+      return t.type === "INCOME"
+        ? { ...acc, income: acc.income + amount }
+        : { ...acc, expense: acc.expense + amount };
+    },
+    { income: 0, expense: 0 },
+  );
+
   return (
     <>
-      <div className="flex flex-col gap-3 rounded-xl border border-primary-border bg-card-background p-5 shadow-default">
-        <div className="flex items-center justify-between">
-          <div className="flex flex-col gap-0.5">
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-primary-text">
-                Lançamentos do mês
-              </h2>
-
-              {monthLabel ? (
-                <span className="rounded-full bg-secondary-background px-2 py-0.5 text-xs text-secondary-text">
-                  {monthLabel}
-                </span>
-              ) : null}
-            </div>
-
-            <span className="text-xs text-secondary-text">
-              {transactions.length} itens
+      <Panel
+        flush
+        title="Lançamentos"
+        description={
+          hasBudgetMonth
+            ? `${transactions.length} ${transactions.length === 1 ? "item" : "itens"}${
+                hasActiveFilters ? " · filtrado" : ""
+              }`
+            : undefined
+        }
+        actions={
+          hasActiveFilters ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setNameDraft("");
+                onFiltersChange({});
+              }}
+            >
+              Limpar filtros
+            </Button>
+          ) : null
+        }
+      >
+        <div className="grid grid-cols-1 gap-2 border-b border-primary-border px-4 py-3 md:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
+          <div className="relative">
+            <input
+              ref={searchRef}
+              className="field w-full pr-8"
+              placeholder="Buscar por descrição"
+              aria-label="Buscar por descrição"
+              value={nameDraft}
+              onChange={(e) => handleNameDraftChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") e.currentTarget.blur();
+              }}
+            />
+            <span className="kbd pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2">
+              /
             </span>
           </div>
-
-          <Button
-            variant="primary"
-            className="p-0"
-            onClick={onAdd}
-            aria-label="Adicionar lançamento"
-            title="Adicionar lançamento"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" /> Novo lançamento
-          </Button>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <input
-            className="rounded-lg border border-primary-border bg-input-background px-3 py-2 text-sm text-primary-text focus:border-focus-border focus:outline-none"
-            placeholder="Filtrar por nome"
-            value={nameDraft}
-            onChange={(e) => handleNameDraftChange(e.target.value)}
-          />
 
           <Dropdown
             label="Origem"
@@ -127,14 +162,14 @@ export default function BudgetMonthTransactionsCard({
             }
             options={[
               { label: "Todas as origens", value: "" },
-              { label: "Manual", value: "MANUAL" },
+              { label: "Avulso", value: "MANUAL" },
               { label: "Planejado", value: "PLANNED" },
             ]}
           />
 
           <Dropdown
-            label="Tipo da categoria"
-            placeholder="Tipo da categoria"
+            label="Tipo"
+            placeholder="Tipo"
             value={filters.categoryType ?? ""}
             onChange={(value) =>
               onFiltersChange({
@@ -143,9 +178,9 @@ export default function BudgetMonthTransactionsCard({
               })
             }
             options={[
-              { label: "Todos os tipos", value: "" },
-              { label: "Receita", value: "INCOME" },
-              { label: "Despesa", value: "EXPENSE" },
+              { label: "Receitas e despesas", value: "" },
+              { label: "Receitas", value: "INCOME" },
+              { label: "Despesas", value: "EXPENSE" },
             ]}
           />
 
@@ -159,29 +194,37 @@ export default function BudgetMonthTransactionsCard({
         </div>
 
         {!hasBudgetMonth ? (
-          <div className="rounded-lg bg-secondary-background px-4 py-6 text-sm text-secondary-text">
-            Nenhum mês atual foi aberto ainda.
-          </div>
+          <PanelEmpty>Nenhum mês atual foi aberto ainda.</PanelEmpty>
         ) : transactions.length === 0 ? (
-          <div className="rounded-lg bg-secondary-background px-4 py-6 text-sm text-secondary-text">
-            Nenhum lançamento encontrado para este mês.
-          </div>
+          <PanelEmpty>
+            {hasActiveFilters ? (
+              "Nenhum lançamento corresponde aos filtros."
+            ) : (
+              <span className="inline-flex items-center gap-3">
+                Nenhum lançamento neste mês.
+                <Button variant="secondary" size="sm" onClick={onAdd}>
+                  Adicionar lançamento
+                </Button>
+              </span>
+            )}
+          </PanelEmpty>
         ) : (
-          <div className="overflow-hidden rounded-lg border border-primary-border">
-            <table className="w-full table-fixed">
-              <thead className="bg-secondary-background">
-                <tr className="text-left text-xs font-medium text-secondary-text">
-                  <th className="w-[34%] px-4 py-3">Descrição</th>
-                  <th className="w-[11%] px-2 py-3">Status</th>
-                  <th className="w-[11%] px-2 py-3">Tipo</th>
-                  <th className="w-[12%] px-2 py-3">Data</th>
-                  <th className="w-[8%] px-2 py-3">Cat.</th>
-                  <th className="w-[12%] px-2 py-3 text-right">Valor</th>
-                  <th className="w-[12%] px-3 py-3 text-right">Ações</th>
+          <div className="overflow-x-auto">
+            <table className="data-table table-fixed">
+              <thead>
+                <tr>
+                  <th className="w-[76px]">Data</th>
+                  <th>Descrição</th>
+                  <th className="w-[170px]">Categoria</th>
+                  <th className="w-[104px]">Status</th>
+                  <th className="w-[140px] text-right">Valor</th>
+                  <th className="w-[116px]">
+                    <span className="sr-only">Ações</span>
+                  </th>
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-primary-border">
+              <tbody>
                 {transactions.map((transaction) => (
                   <TransactionRow
                     key={transaction.id}
@@ -193,10 +236,25 @@ export default function BudgetMonthTransactionsCard({
                   />
                 ))}
               </tbody>
+
+              <tfoot>
+                <tr className="border-t border-primary-border text-xs text-tertiary-text">
+                  <td className="py-2.5 pl-4" colSpan={4}>
+                    Totais exibidos, sem ignorados
+                  </td>
+                  <td className="px-3 py-2.5 text-right text-[13px]">
+                    <div className="flex flex-col items-end gap-0.5">
+                      <Amount value={totals.income} type="INCOME" />
+                      <Amount value={totals.expense} type="EXPENSE" />
+                    </div>
+                  </td>
+                  <td />
+                </tr>
+              </tfoot>
             </table>
           </div>
         )}
-      </div>
+      </Panel>
 
       <TransactionDetailsDrawer
         open={Boolean(selectedTransaction)}
@@ -221,10 +279,12 @@ function TransactionRow({
   onOpenDetails: (transaction: BudgetMonthTransaction) => void;
 }) {
   const displayAmount = transaction.actualAmount ?? transaction.expectedAmount;
-  const dateLabel = formatDate(transaction.occurredOn);
-  const originLabel = transaction.origin === "PLANNED" ? "Planejado" : "Avulso";
-  const statusTag = toStatusTag(transaction.status);
   const isPlanned = transaction.origin === "PLANNED";
+  const isSkipped = transaction.status === "SKIPPED";
+  const installment =
+    transaction.installmentNumber && transaction.installmentsTotal
+      ? `${transaction.installmentNumber}/${transaction.installmentsTotal}`
+      : null;
 
   function handleOpenDetails() {
     onOpenDetails(transaction);
@@ -236,91 +296,114 @@ function TransactionRow({
 
   return (
     <tr
-      className="cursor-pointer bg-card-background transition-colors hover:bg-hover-background/40"
+      className="cursor-pointer"
       onClick={handleOpenDetails}
-      role="button"
       tabIndex={0}
+      aria-label={`Ver detalhes de ${transaction.description}`}
       onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
           handleOpenDetails();
         }
       }}
     >
-      <td className="px-4 py-3 align-middle">
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="truncate text-sm font-medium text-primary-text">
+      <td className="num text-[13px] text-secondary-text">
+        {formatShortDate(transaction.occurredOn)}
+      </td>
+
+      <td>
+        <div className="flex min-w-0 items-center gap-2">
+          <span
+            className={`truncate font-medium ${
+              isSkipped ? "text-secondary-text" : "text-primary-text"
+            }`}
+          >
             {transaction.description}
           </span>
+          {installment && (
+            <span className="num shrink-0 text-xs text-tertiary-text">
+              {installment}
+            </span>
+          )}
+          {isPlanned && (
+            <span className="shrink-0 rounded border border-primary-border px-1.5 text-[11px] leading-[18px] text-tertiary-text">
+              Planejado
+            </span>
+          )}
         </div>
       </td>
 
-      <td className="px-2 py-3 align-middle">
-        <StatusTag status={statusTag} />
+      <td>
+        <span className="flex min-w-0 items-center gap-2 text-[13px] text-secondary-text">
+          <span
+            className="h-2 w-2 shrink-0 rounded-full"
+            style={{
+              backgroundColor:
+                transaction.categoryColor ?? "var(--tertiary-text)",
+            }}
+            aria-hidden="true"
+          />
+          <span className="truncate">{transaction.categoryName ?? "—"}</span>
+        </span>
       </td>
 
-      <td className="px-2 py-3 align-middle text-sm text-secondary-text">
-        {originLabel}
+      <td>
+        <StatusTag status={toStatusTag(transaction.status)} />
       </td>
 
-      <td className="px-2 py-3 align-middle text-sm text-secondary-text">
-        {dateLabel}
+      <td className="text-right font-medium">
+        <Amount
+          value={displayAmount}
+          type={transaction.type}
+          muted={isSkipped}
+        />
       </td>
 
-      <td className="px-2 py-3 align-middle">
-        <CategoryDot color={transaction.categoryColor} />
-      </td>
-
-      <td
-        className={`px-2 py-3 align-middle text-right text-sm font-semibold ${
-          transaction.type === "INCOME" ? "text-success" : "text-error"
-        }`}
-      >
-        {transaction.type === "INCOME" ? "+" : "-"}{" "}
-        {formatCurrency(displayAmount)}
-      </td>
-
-      <td className="px-3 py-3 align-middle">
+      <td>
         <div
-          className="flex items-center justify-end gap-1 whitespace-nowrap"
+          className="row-actions flex items-center justify-end gap-0.5"
           onClick={stopRowOpen}
         >
-          {!isPlanned && (
-            <IconActionButton
-              label="Editar lançamento"
-              title="Editar lançamento"
-              onClick={() => onEdit?.(transaction)}
-            >
-              <Edit className="h-4 w-4" aria-hidden="true" />
-            </IconActionButton>
-          )}
-
-          <IconActionButton
-            label={
-              transaction.status === "PAID"
-                ? "Lançamento já pago"
-                : "Marcar como pago"
-            }
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Marcar como pago"
             title={
-              transaction.status === "PAID"
-                ? "Lançamento já pago"
-                : "Marcar como pago"
+              transaction.status === "EXPECTED"
+                ? "Marcar como pago"
+                : "Apenas lançamentos pendentes podem ser pagos"
             }
             onClick={() => onPay?.(transaction)}
             disabled={transaction.status !== "EXPECTED"}
+            className="hover:text-success"
           >
-            <Check className="h-4 w-4" aria-hidden="true" />
-          </IconActionButton>
+            <Check className="h-4 w-4 stroke-[1.75]" aria-hidden="true" />
+          </Button>
 
           {!isPlanned && (
-            <IconActionButton
-              label="Excluir lançamento"
-              title="Excluir lançamento"
-              onClick={() => onDelete?.(transaction)}
-              className="text-error"
-            >
-              <Trash className="h-4 w-4" aria-hidden="true" />
-            </IconActionButton>
+            <>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Editar lançamento"
+                title="Editar"
+                onClick={() => onEdit?.(transaction)}
+              >
+                <Edit className="h-4 w-4 stroke-[1.75]" aria-hidden="true" />
+              </Button>
+
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Excluir lançamento"
+                title="Excluir"
+                onClick={() => onDelete?.(transaction)}
+                className="hover:text-error"
+              >
+                <Trash className="h-4 w-4 stroke-[1.75]" aria-hidden="true" />
+              </Button>
+            </>
           )}
         </div>
       </td>
@@ -328,50 +411,9 @@ function TransactionRow({
   );
 }
 
-function IconActionButton({
-  label,
-  title,
-  onClick,
-  disabled = false,
-  className = "",
-  children,
-}: {
-  label: string;
-  title: string;
-  onClick: () => void;
-  disabled?: boolean;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      className={`p-1.5 ${className}`}
-      aria-label={label}
-      title={title}
-      onClick={onClick}
-      disabled={disabled}
-    >
-      {children}
-    </Button>
-  );
-}
-
-function CategoryDot({ color }: { color?: string | null }) {
-  return (
-    <span
-      className="inline-flex h-3 w-3 rounded-full border border-black/10"
-      style={{ backgroundColor: color ?? "#cbd5e1" }}
-      aria-label="Cor da categoria"
-      title="Cor da categoria"
-    />
-  );
-}
-
-function formatDate(value: string) {
-  const [year, month, day] = value.slice(0, 10).split("-");
-  return `${day}/${month}/${year}`;
+function formatShortDate(value: string) {
+  const [, month, day] = value.slice(0, 10).split("-");
+  return `${day}/${month}`;
 }
 
 function toStatusTag(

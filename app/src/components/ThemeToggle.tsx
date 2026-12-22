@@ -7,15 +7,17 @@ export default function ThemeToggle() {
   const { theme, toggle } = useTheme();
 
   const Icon = theme === "dark" ? Sun : Moon;
+  const label = theme === "dark" ? "Usar tema claro" : "Usar tema escuro";
 
   return (
     <Button
       variant="ghost"
+      size="icon"
       onClick={toggle}
-      className="h-8 w-8 p-0 text-secondary-text hover:text-primary-text"
-      aria-label="Alternar tema"
+      aria-label={label}
+      title={label}
     >
-      <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
     </Button>
   );
 }
